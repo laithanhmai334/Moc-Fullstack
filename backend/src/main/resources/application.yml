@@ -1,0 +1,51 @@
+server:
+  port: 8080
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/moc}
+    username: ${DATABASE_USER:moc}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    enabled: true
+  http:
+    converters:
+      preferred-json-mapper: jackson2
+  jackson2:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 30MB
+moc:
+  cookie-secure: ${COOKIE_SECURE:false}
+  seed-admin-email: ${ADMIN_EMAIL:}
+  seed-admin-password: ${ADMIN_PASSWORD:}
+  product-image-dir: ${PRODUCT_IMAGE_DIR:D:/Moc-data/product-images}
+  cloudinary-url: ${CLOUDINARY_URL:}
+  auth:
+    jwt-secret: ${AUTH_JWT_SECRET:}
+    trusted-ip-header: ${AUTH_TRUSTED_IP_HEADER:}
+    admin-totp-secrets: ${ADMIN_TOTP_SECRETS:}
+  order:
+    online-hold-minutes: ${ONLINE_PAYMENT_HOLD_MINUTES:1440}
+    guest-ip-limit: ${GUEST_ORDER_IP_LIMIT:60}
+  exchange:
+    window-days: ${EXCHANGE_WINDOW_DAYS:7}
+    window-minutes: ${EXCHANGE_WINDOW_MINUTES:0}
+    warehouse-address: ${EXCHANGE_WAREHOUSE_ADDRESS:}
+    warehouse-phone: ${EXCHANGE_WAREHOUSE_PHONE:}
+
+  sepay:
+    enabled: ${SEPAY_ENABLED:false}
+    merchant-id: ${SEPAY_MERCHANT_ID:}
+    secret-key: ${SEPAY_SECRET_KEY:}
+    ipn-secret: ${SEPAY_IPN_SECRET:}
+    return-url: ${SEPAY_RETURN_URL:}
+
+  sepay-va:
+    enabled: ${SEPAY_VA_ENABLED:false}
+    api-token: ${SEPAY_VA_API_TOKEN:}
+    bank-account-id: ${SEPAY_VA_BANK_ACCOUNT_ID:}
+    webhook-key: ${SEPAY_VA_WEBHOOK_KEY:}

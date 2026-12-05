@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Ảnh minh họa demo: Kem chống nắng">
+ <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f5f3e9"/><stop offset="1" stop-color="#dbe2cc"/></linearGradient><linearGradient id="vessel"><stop stop-color="#a4b58c"/><stop offset=".5" stop-color="#d4dfbd"/><stop offset="1" stop-color="#91a579"/></linearGradient><linearGradient id="amber"><stop stop-color="#80542e"/><stop offset=".5" stop-color="#ba8b52"/><stop offset="1" stop-color="#795130"/></linearGradient></defs>
+ <rect width="800" height="600" fill="url(#bg)"/><circle cx="400" cy="287" r="205" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+ <ellipse cx="408" cy="470" rx="146" ry="23" fill="#687957" opacity=".18"/><rect x="305" y="186" width="190" height="280" rx="29" fill="url(#vessel)"/><rect x="340" y="137" width="120" height="69" rx="12" fill="#42533c"/>
+ <rect x="329" y="323" width="142" height="68" rx="4" fill="#faf9ef" opacity=".9"/>
+ <text x="400" y="350" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#344631">MỘC · DEMO</text><text x="400" y="374" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#68765c">ẢNH MINH HỌA</text>
+ <text x="400" y="531" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" fill="#344631">Kem chống nắng</text><text x="400" y="562" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="#68765c">Không phải ảnh chụp sản phẩm thương mại</text>
+ </svg>

@@ -1,0 +1,10 @@
+.order-progress.order-progress-receipt { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 12px; }
+.after-sale { border: 1px solid #dbe4da; padding: 20px; margin: 20px 0; border-radius: 14px; background: #fffefa; }
+.after-sale-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.after-sale form { display: grid; gap: 12px; margin-top: 16px; }
+.after-sale label { display: grid; gap: 8px; }
+.after-sale textarea,.after-sale select,.after-sale input:not([type=checkbox], [type=radio]) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px; border: 1px solid #a8b9a8; border-radius: 8px; font: inherit; }
+.after-sale textarea { min-height: 90px; }
+.after-sale button { min-height: 44px; background: #315a40; color: white; border: 0; border-radius: 8px; padding: 10px 16px; margin: 4px; cursor: pointer; font: inherit; }
+.after-sale button:disabled { opacity: .5; cursor: default; }
+.after-sale :focus-visible { outline: 3px solid #b58435; outline-offset: 3px; }

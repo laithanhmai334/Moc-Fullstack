@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, message } from "@/lib/api";
+import { deliveryPhoto } from "./api";
+import { ShipperAssignment } from "./ShipperAssignment";
+import { ShippingLabelDownload } from "./ShippingLabelDownload";
+import { Delivery, labels, formatDeliveryDate, formatMoney, formatTime } from "./types";
+import "./delivery.css";
+
+export function ProofImage({ orderId }: { orderId: number }) {
+  const [source, setSource] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let url = "";
+    void deliveryPhoto(orderId).then(blob => {
+      if (active) { url = URL.createObjectURL(blob); setSource(url); }
+    }).catch(e => { if (active) setError((e as Error).message); });
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [orderId]);
+  if (error) return <p role="alert">{error}</p>;
+  return source ? <img className="delivery-proof" src={source} alt={`Ảnh bàn giao gói hàng của đơn ${orderId}`} />
+    : <p>Đang tải ảnh giao hàng…</p>;
+}
+
+export function DeliveryDetails({ delivery }: { delivery: Delivery }) {
+  return <section className="delivery-summary" aria-label="Tiến độ giao hàng">
+    <strong>{delivery.orderStatus === "CANCELLED" ? "Đã hủy đơn"
+      : delivery.status ? labels[delivery.status] : "Chờ cửa hàng phân công giao hàng"}</strong>
+    {delivery.failureKind && <p>{labels[delivery.failureKind]}</p>}
+    {delivery.redeliveryDate && <p>Ngày khách hẹn giao lại · {formatDeliveryDate(delivery.redeliveryDate)}</p>}
+    {delivery.shipperName && <p>Shipper · {delivery.shipperName}</p>}
+    {delivery.completedAt && <p>Giao lúc {formatTime(delivery.completedAt)}</p>}
+    {delivery.failureReason && <p>Lý do giao thất bại · {delivery.failureReason}</p>}
+    {delivery.note && <p>Ghi chú · {delivery.note}</p>}
+    {delivery.codCollected > 0 && <p>Đã thu COD · {formatMoney(delivery.codCollected)}</p>}
+    {delivery.events.length > 0 && <ol>{delivery.events.map((event, index) =>
+      <li key={`${event.createdAt}-${index}`}>
+        {formatTime(event.createdAt)} · {labels[event.action] || event.action}
+        {event.note && ` · ${event.note}`}
+      </li>)}</ol>}
+    {delivery.hasPhoto && <ProofImage orderId={delivery.orderId} />}
+  </section>;
+}
+
+export function ShippingLabelLink({ orderId, orderStatus }: { orderId: number; orderStatus?: string }) {
+  if (orderStatus !== "CONFIRMED" && orderStatus !== "SHIPPING" && orderStatus !== "DELIVERED") return null;
+  return <ShippingLabelDownload className="chip delivery-shipping-label"
+    path={`/admin/orders/${orderId}/shipping-label`} filename={`MV-GH-${orderId}.pdf`} label="Tải mã vận đơn (PDF)" />;
+}
+
+export function DeliveryPanel({ orderId, orderStatus, admin = false }: {
+  orderId: number;
+  orderStatus?: string;
+  admin?: boolean;
+}) {
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
+  const [error, setError] = useState("");
+  const [assigning, setAssigning] = useState(false);
+  const [assigned, setAssigned] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function load() {
+      let delay = 60_000;
+      try {
+        const result = await api<Delivery>(`/orders/${orderId}/delivery`, { signal: request.signal });
+        if (request.signal.aborted) return;
+        setDelivery(result);
+        setError("");
+        if (result.orderStatus === "CANCELLED" || result.orderStatus === "DELIVERED" ||
+            result.status === "DELIVERED") return;
+        if (result.status === "ASSIGNED" || result.status === "OUT_FOR_DELIVERY") {
+          delay = 15_000;
+        }
+      } catch (e) {
+        if (!request.signal.aborted) setError(message(e));
+      }
+      if (!request.signal.aborted) timer = setTimeout(load, delay);
+    }
+    void load();
+    return () => {
+      request.abort();
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [orderId, orderStatus, assigned]);
+  const canAssign = admin && !error && delivery &&
+    ((delivery.orderStatus === "CONFIRMED" && !delivery.status)
+      || (delivery.orderStatus === "SHIPPING" && delivery.status === "FAILED"));
+  const accident = delivery?.failureKind === "SHIPPER_ACCIDENT";
+  return (
+    <>
+      {error ? <p role="alert">{error}</p>
+        : delivery ? <DeliveryDetails delivery={delivery} /> : <p>Đang tải tiến độ giao hàng…</p>}
+      {assigned && <p role="status">Đã phân công giao hàng.</p>}
+      {admin && (
+        <div className="delivery-order-actions">
+          {canAssign && !assigning && (
+            <button className="primary" type="button" onClick={() => setAssigning(true)}>
+              {accident ? "Phân công shipper thay thế" : delivery?.status === "FAILED" ? "Phân công giao lại" : "Phân công giao hàng"}
+            </button>
+          )}
+          <ShippingLabelLink orderId={orderId} orderStatus={orderStatus} />
+        </div>
+      )}
+      {canAssign && assigning && (
+        <ShipperAssignment<Delivery> path={`/admin/orders/${orderId}/delivery`}
+          excludedShipperId={accident ? delivery?.shipperId : undefined}
+          onClose={() => setAssigning(false)} onAssigned={result => {
+          setDelivery(result);
+          setAssigned(true);
+          setAssigning(false);
+        }} />
+      )}
+    </>
+  );
+}

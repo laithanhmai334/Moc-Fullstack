@@ -1,0 +1,384 @@
+.page {
+  width: min(100% - 3rem, 72rem);
+  margin-inline: auto;
+  padding: 3.5rem 0 4.5rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.intro {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.intro h1 {
+  margin: 0;
+  font:
+    400 3.125rem/1.16 "Noto Serif",
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+
+.intro p,
+.panel p,
+.result p {
+  margin: 0.65rem 0 0;
+  color: #505e51;
+}
+
+.intro p {
+  max-width: 60ch;
+}
+
+.profileLink {
+  color: var(--green);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  white-space: nowrap;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  background: #fffef9;
+}
+
+.panel h2,
+.result h2 {
+  margin: 0;
+  font:
+    600 1.25rem/1.35 "DM Sans",
+    Arial,
+    sans-serif;
+}
+
+.panel > p:not([role]) {
+  font-size: 0.9375rem;
+}
+
+.questions fieldset {
+  min-inline-size: 0;
+  margin: 1.3rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.questions legend {
+  padding: 0;
+  margin-bottom: 0.55rem;
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.option {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.option span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.3rem;
+  border: 1px solid #ccd3c7;
+  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.option:hover span {
+  border-color: var(--green);
+}
+
+.option input:checked + span {
+  border-color: var(--green);
+  background: #e8eee3;
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.option input:focus-visible + span,
+.page :is(button, a, summary):focus-visible,
+.result h2:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.viewfinder {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  margin-top: 1.1rem;
+  background: #e8ece3;
+  border-radius: 0.45rem;
+  isolation: isolate;
+}
+
+.viewfinder :is(video, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #252e27;
+}
+
+.viewfinder video {
+  transform: scaleX(-1);
+}
+
+.faceGuide {
+  width: 42%;
+  height: 70%;
+  border: 2px dashed #5e705e;
+  border-radius: 49%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.viewfinder video:not([hidden]) ~ .faceGuide {
+  border-color: #fffef9;
+  box-shadow: 0 0 0 1px #263b32;
+}
+
+.viewfinderLabel {
+  position: absolute;
+  bottom: 0.7rem;
+  color: #4e6150;
+  font-size: 0.875rem;
+}
+
+.photoStatus {
+  font-size: 0.9375rem;
+}
+
+.photoStatus:empty {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.7rem;
+}
+
+.actions button,
+.submit button {
+  min-height: 2.75rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.actions :global(.chip):hover:not(:disabled) {
+  border-color: var(--green);
+  background: #edf0e8;
+}
+
+.page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.small,
+.panel > .small {
+  font-size: 0.875rem;
+  color: #505e51;
+}
+
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.consent input {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.consent input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.15rem;
+}
+
+.submit p {
+  margin: 0;
+}
+
+.result {
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+  border-left: 3px solid var(--green);
+  background: #e9eee4;
+}
+
+.result h2 {
+  font-size: 1.625rem;
+}
+
+.suggestions {
+  margin-top: 2rem;
+}
+
+.suggestions h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.suggestionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.suggestionGrid :global(.product) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.suggestionGrid :global(.visual) {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.suggestionGrid :global(.product-image-preview) {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.catalogLink {
+  display: block;
+  width: fit-content;
+  margin-top: 0.9rem;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.evidence {
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+  padding-top: 1.1rem;
+  color: #505e51;
+}
+
+.evidence summary {
+  width: fit-content;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.evidence p,
+.evidence ul {
+  max-width: 78ch;
+}
+
+.evidence li + li {
+  margin-top: 0.5rem;
+}
+
+.evidence a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@media (max-width: 950px) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 710px) {
+  .page {
+    width: min(100% - 2rem, 40rem);
+    padding-top: 2rem;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro {
+    display: block;
+    margin-bottom: 1.25rem;
+  }
+
+  .intro h1 {
+    font-size: 2.2rem;
+  }
+
+  .profileLink {
+    display: inline-block;
+    margin-top: 0.75rem;
+  }
+
+  .panel {
+    padding: 1rem;
+  }
+
+  .suggestionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .submit {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 430px) {
+  .suggestionGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

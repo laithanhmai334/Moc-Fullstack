@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL}
+    username: ${TEST_DATABASE_USER}
+    password: ${TEST_DATABASE_PASSWORD}
+    hikari:
+      connection-init-sql: SET search_path TO moc_test
+  flyway:
+    default-schema: moc_test
+moc:
+  cookie-secure: false
+  seed-admin-email: admin@test.local
+  seed-admin-password: TestAdminOnly123!
+  sepay:
+    enabled: true
+    merchant-id: local-test-merchant
+    secret-key: local-test-secret
+    ipn-secret: local-test-ipn-secret
+    return-url: https://example.test/payment/sepay-return
+  sepay-va:
+    enabled: false

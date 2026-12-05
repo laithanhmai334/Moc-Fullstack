@@ -1,0 +1,62 @@
+.account {
+  display: grid;
+  gap: 24px;
+  max-width: 720px;
+}
+
+.section {
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: clamp(16px, 4vw, 28px);
+}
+
+.section h2 {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.section p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.section button {
+  margin-top: 12px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 145px) minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.details dt {
+  color: #68705f;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .details dd + dt {
+    margin-top: 8px;
+  }
+}

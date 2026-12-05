@@ -1,0 +1,10 @@
+node_modules/
+.next/
+target/
+.env
+.env.local
+.idea/
+*.iml
+.DS_Store
+*.tsbuildinfo
+*.log

@@ -1,0 +1,4 @@
+ALTER TABLE skin_profile ALTER COLUMN needs SET DEFAULT '';
+ALTER TABLE product ALTER COLUMN needs SET DEFAULT '';
+ALTER TABLE skin_profile
+  ADD COLUMN category_id BIGINT REFERENCES category(id) ON DELETE SET NULL;

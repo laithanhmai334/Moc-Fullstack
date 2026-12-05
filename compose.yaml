@@ -1,0 +1,93 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Copy .env.example to .env and set DATABASE_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moc -d moc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/moc
+      DATABASE_USER: moc
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      ADMIN_TOTP_SECRETS: ${ADMIN_TOTP_SECRETS:-}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_TRUSTED_IP_HEADER: ${AUTH_TRUSTED_IP_HEADER:-}
+      ONLINE_PAYMENT_HOLD_MINUTES: ${ONLINE_PAYMENT_HOLD_MINUTES:-1440}
+      GUEST_ORDER_IP_LIMIT: ${GUEST_ORDER_IP_LIMIT:-60}
+      EXCHANGE_WINDOW_DAYS: ${EXCHANGE_WINDOW_DAYS:-7}
+      EXCHANGE_WINDOW_MINUTES:
+      EXCHANGE_WAREHOUSE_ADDRESS: ${EXCHANGE_WAREHOUSE_ADDRESS:-}
+      EXCHANGE_WAREHOUSE_PHONE: ${EXCHANGE_WAREHOUSE_PHONE:-}
+      PRODUCT_IMAGE_DIR: /app/uploads/product-images
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
+      SEPAY_MERCHANT_ID: ${SEPAY_MERCHANT_ID:-}
+      SEPAY_SECRET_KEY: ${SEPAY_SECRET_KEY:-}
+      SEPAY_IPN_SECRET: ${SEPAY_IPN_SECRET:-}
+      SEPAY_RETURN_URL: ${SEPAY_RETURN_URL:-}
+      SEPAY_VA_ENABLED: ${SEPAY_VA_ENABLED:-false}
+      SEPAY_VA_API_TOKEN: ${SEPAY_VA_API_TOKEN:-}
+      SEPAY_VA_BANK_ACCOUNT_ID: ${SEPAY_VA_BANK_ACCOUNT_ID:-}
+      SEPAY_VA_WEBHOOK_KEY: ${SEPAY_VA_WEBHOOK_KEY:-}
+    volumes:
+      - product_images:/app/uploads/product-images
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        CATALOG_IMAGE_CLOUD: ${CATALOG_IMAGE_CLOUD:-}
+        CATALOG_IMAGE_RELEASE: ${CATALOG_IMAGE_RELEASE:-r1}
+        NEXT_PUBLIC_MOC_FACEBOOK_URL: ${NEXT_PUBLIC_MOC_FACEBOOK_URL:-}
+        NEXT_PUBLIC_MOC_ZALO_URL: ${NEXT_PUBLIC_MOC_ZALO_URL:-}
+        NEXT_PUBLIC_MOC_MESSENGER_URL: ${NEXT_PUBLIC_MOC_MESSENGER_URL:-}
+        NEXT_PUBLIC_MOC_PHONE: ${NEXT_PUBLIC_MOC_PHONE:-}
+        NEXT_PUBLIC_MOC_DMCA_URL: ${NEXT_PUBLIC_MOC_DMCA_URL:-}
+    environment:
+      API_INTERNAL_URL: http://backend:8080
+      SKIN_INFERENCE_URL: http://skin-inference:8766
+      ROBOFLOW_API_KEY: ${ROBOFLOW_API_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - default
+      - skin
+  skin-inference:
+    profiles: [skin]
+    build: ./skin-inference
+    volumes:
+      - type: bind
+        source: ${MOC_SKIN_MODEL_DIR:-../Moc_MobileNetV3_Large}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - skin
+networks:
+  skin:
+    internal: true
+volumes:
+  postgres_data:
+  product_images:

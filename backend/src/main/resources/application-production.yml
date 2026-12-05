@@ -1,0 +1,4 @@
+moc:
+  cookie-secure: true
+  auth:
+    admin-mfa-required: true

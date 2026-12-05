@@ -1,0 +1,44 @@
+name: Deploy backend on Windows runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moc-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, moc-production]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and start the backend
+        shell: powershell
+        run: |
+          $productionEnv = Join-Path $env:LOCALAPPDATA 'MocDeploy/backend.env'
+          if (-not (Test-Path -LiteralPath $productionEnv -PathType Leaf)) {
+            throw 'MocDeploy/backend.env is missing from the runner account.'
+          }
+          docker compose --project-name moc-production --env-file $productionEnv `
+            -f compose.production.yaml up -d --build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify backend health
+        shell: powershell
+        run: |
+          for ($attempt = 0; $attempt -lt 36; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 `
+                -Uri 'http://127.0.0.1:18080/api/health'
+              if ($response.StatusCode -eq 200) { exit 0 }
+            } catch {
+              Start-Sleep -Seconds 5
+            }
+          }
+          throw 'The backend did not become healthy on port 18080.'

@@ -1,0 +1,87 @@
+.delivery-page { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; color: #24392c;  }
+.delivery-page h1 { font-size: clamp(28px, 5vw, 40px); margin: 8px 0 16px; text-align: center;     white-space: nowrap;}
+.delivery-page > header {
+    text-align: center;
+        white-space: nowrap;
+}
+.delivery-eyebrow { font-size: 12px; letter-spacing: .12em; font-weight: 700; }
+.delivery-card { padding: 24px; border: 1px solid #dbe4da; border-radius: 18px; margin: 20px 0; background: #fffefa; }
+.delivery-card header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.delivery-form { display: grid; gap: 14px; border-top: 1px solid #dbe4da; padding-top: 20px; margin-top: 20px; }
+.delivery-page label { display: grid; gap: 8px; font-weight: 600; }
+.delivery-page input:not([type=checkbox]), .delivery-page textarea, .delivery-page select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px; border: 1px solid #a8b9a8; border-radius: 8px; background: white; color: #24392c; font: inherit; }
+.delivery-page textarea { min-height: 80px; resize: vertical; }
+.delivery-page button { min-height: 44px; padding: 10px 16px; border: 1px solid #315a40; border-radius: 9px; background: #315a40; color: white; cursor: pointer; font: inherit; }
+.delivery-page button.delivery-secondary { background: white; color: #315a40; }
+.delivery-page button:disabled { opacity: .5; cursor: default; }
+.delivery-page :focus-visible { outline: 3px solid #b58435; outline-offset: 3px; }
+.delivery-page label.delivery-check { display: flex; gap: 10px; align-items: flex-start; }
+.delivery-check input { width: 20px; height: 20px; flex-shrink: 0; }
+.delivery-error { color: #9d2626; }
+.delivery-summary { margin-top: 16px; padding-top: 16px; border-top: 1px solid #dbe4da; }
+.delivery-summary p, .delivery-summary li { overflow-wrap: anywhere; }
+.order-assignment .dashboard-toolbar { align-items: flex-end; }
+.order-assignment label { flex: 1 1 16rem; min-width: 0; }
+.order-assignment label.exchange-custom-eta { display: flex; flex: 0 1 auto; flex-direction: row; align-items: center; min-height: 44px; }
+.order-assignment .exchange-custom-eta input { width: 1rem; height: 1rem; }
+.delivery-order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.delivery-order-actions:empty { display: none; }
+.delivery-order-actions .primary { margin: 0; }
+.delivery-shipping-label { display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; text-decoration: none; }
+.delivery-shipping-label:hover, .delivery-shipping-label:focus-visible { border-color: #315a40; background: #f1f3e9; }
+.delivery-summary ol { padding-left: 24px; }
+.delivery-proof { display: block; max-width: 100%; width: 480px; max-height: 420px; object-fit: contain; border-radius: 12px; margin-top: 16px; }
+.delivery-pagination, .delivery-search { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+.delivery-search label { flex: 1; min-width: 200px; }
+.delivery-page li { margin: 12px 0; }
+.delivery-page li button { margin-left: 12px; }
+.shipper-queue { margin: 1.5rem 0 2rem; }
+.shipper-queue + .shipper-queue { padding-top: 1rem; border-top: 1px solid #dbe4da; }
+.shipper-queue > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.shipper-queue > header h2 { margin: 0; }
+.shipper-order-table time { white-space: nowrap; }
+.shipper-order-dialog {
+  box-sizing: border-box;
+  width: min(40rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  border: 1px solid #dbe4da;
+  border-radius: 1rem;
+  background: #fffefa;
+  color: #24392c;
+  box-shadow: 0 18px 56px #15291e33;
+}
+.shipper-order-dialog::backdrop { background: #15291e88; }
+.shipper-order-dialog-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem clamp(1rem, 4vw, 1.5rem);
+  border-bottom: 1px solid #dbe4da;
+  background: #fffefa;
+}
+.shipper-order-dialog-header h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.shipper-order-dialog-content { padding: .5rem clamp(1rem, 4vw, 1.5rem) 1.5rem; overflow-wrap: anywhere; }
+.shipper-order-dialog-content .delivery-form h3, .shipper-order-dialog-content .delivery-form p { margin: 0; }
+.exchange-handoff-preview { display: block; max-width: 100%; max-height: 10rem; border-radius: .5rem; object-fit: contain; }
+@media (max-width: 480px) {
+  .shipper-order-table th, .shipper-order-table td { padding: .5rem; }
+}
+@media (max-width: 720px) {
+  .shipper-order-table table { min-width: 0; table-layout: fixed; }
+  .shipper-order-table th:nth-child(1) { width: 16%; }
+  .shipper-order-table th:nth-child(2) { width: 23%; }
+  .shipper-order-table th:nth-child(3) { width: 24%; }
+  .shipper-order-table th:nth-child(4) { width: 21%; }
+  .shipper-order-table th:nth-child(5) { width: 16%; }
+  .shipper-order-table .dashboard-order-toggle { padding-inline: .25rem; width: 100%; }
+  .shipper-order-table :is(.dashboard-number, time) { white-space: normal; }
+}
+@media (max-width: 600px) { .delivery-card { padding: 16px; } .delivery-page { padding: 20px 12px; } }
+.delivery-page.admin-delivery-page { max-width: none; padding: 0; }
+.admin-delivery-page > header { display: block; text-align: start; white-space: normal; }
+.admin-delivery-page h1 { text-align: start; white-space: normal; }

@@ -1,0 +1,4 @@
+sku,name,category_name,description,description_format,price_vnd,skins,ingredients,image_url
+CSV-DEMO-001,Serum minh họa CSV,Serum,"Mô tả thử nghiệm, có dấu phẩy.
+Có thể gõ nhiều dòng trong một ô.",plain,250000,"Da thường,Da khô","Glycerin,Hyaluronic acid",/images/products/MOC-SE-001.webp
+CSV-DEMO-002,Kem dưỡng minh họa CSV,Kem dưỡng ẩm,<p><strong>Mô tả có định dạng.</strong></p><p>Đây là dữ liệu demo.</p>,html,300000,Da thường,Glycerin,/images/products/MOC-MO-001.webp

@@ -1,0 +1,47 @@
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: moc
+      POSTGRES_USER: moc
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in the runner environment file}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moc -d moc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      DATABASE_URL: jdbc:postgresql://database:5432/moc
+      DATABASE_USER: moc
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET in the runner environment file}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_TOTP_SECRETS: ${ADMIN_TOTP_SECRETS:-}
+      PRODUCT_IMAGE_DIR: /app/uploads/product-images
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      EXCHANGE_WAREHOUSE_ADDRESS: ${EXCHANGE_WAREHOUSE_ADDRESS:-}
+      EXCHANGE_WAREHOUSE_PHONE: ${EXCHANGE_WAREHOUSE_PHONE:-}
+      SEPAY_VA_ENABLED: ${SEPAY_VA_ENABLED:-false}
+      SEPAY_VA_API_TOKEN: ${SEPAY_VA_API_TOKEN:-}
+      SEPAY_VA_BANK_ACCOUNT_ID: ${SEPAY_VA_BANK_ACCOUNT_ID:-}
+      SEPAY_VA_WEBHOOK_KEY: ${SEPAY_VA_WEBHOOK_KEY:-}
+    volumes:
+      - product_images:/app/uploads/product-images
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  product_images:
