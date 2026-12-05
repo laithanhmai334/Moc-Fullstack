@@ -171,15 +171,16 @@ class ShopIntegrationTest {
   void exchangeChecksPriceAndReservesSelectedReplacementOnce(String zone) throws Exception {
     int purchasedQuantity = "HCM".equals(zone) ? 2 : 1;
     long owner = db.queryForObject("SELECT id FROM app_user WHERE email='customer@test.local'", Long.class);
-    long originalPrice = db.queryForObject("SELECT price FROM product WHERE id=2", Long.class);
+    var originalPricing = db.queryForMap("SELECT list_price,discount_percent FROM product WHERE id=2");
     long replacementBudget = db.queryForObject("SELECT SUM(price) FROM product WHERE id IN (1,5)", Long.class);
     OrderView order;
-    db.update("UPDATE product SET price=? WHERE id=2", replacementBudget);
+    db.update("UPDATE product SET list_price=?,discount_percent=0 WHERE id=2", replacementBudget);
     try {
       order = orders.place(owner, new OrderInput(UUID.randomUUID(), "Sample", "0900000000",
           "Synthetic delivery address", "COD", List.of(new OrderInput.Line(2, purchasedQuantity)), zone, null, null));
     } finally {
-      db.update("UPDATE product SET price=? WHERE id=2", originalPrice);
+      db.update("UPDATE product SET list_price=?,discount_percent=? WHERE id=2",
+          originalPricing.get("list_price"), originalPricing.get("discount_percent"));
     }
     db.update("UPDATE shop_order SET status='DELIVERED',delivered_at=CURRENT_TIMESTAMP WHERE id=?", order.id());
     db.update("UPDATE order_payment SET status='PAID',paid_at=CURRENT_TIMESTAMP WHERE order_id=?", order.id());
@@ -775,13 +776,13 @@ class ShopIntegrationTest {
     long expected = mapper.readTree(quote.getResponse().getContentAsString()).path("total").asLong();
     assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(30);
     request.put("expectedTotal", expected);
-    db.update("UPDATE product SET price=price+1 WHERE id=1");
+    db.update("UPDATE product SET list_price=list_price+100 WHERE id=1");
     try {
       mvc.perform(post("/api/orders").cookie(customer).with(csrf())
           .contentType("application/json").content(request.toString())).andExpect(status().isConflict());
       assertThat(db.queryForObject("SELECT COUNT(*) FROM shop_order", Integer.class)).isZero();
     } finally {
-      db.update("UPDATE product SET price=price-1 WHERE id=1");
+      db.update("UPDATE product SET list_price=list_price-100 WHERE id=1");
     }
   }
 
@@ -1104,10 +1105,10 @@ class ShopIntegrationTest {
         .contentType("application/json").content(payload(UUID.randomUUID().toString(), 1)))
         .andExpect(status().isCreated()).andReturn();
     long id = mapper.readTree(placed.getResponse().getContentAsString()).path("id").asLong();
-    var original = db.queryForMap("SELECT name,price,image_url,active FROM product WHERE id=1");
+    var original = db.queryForMap("SELECT name,list_price,image_url,active FROM product WHERE id=1");
     String image = "/images/products/MOC-CL-001.webp";
     try {
-      db.update("UPDATE product SET name='Renamed',price=1,image_url=?,active=FALSE WHERE id=1", image);
+      db.update("UPDATE product SET name='Renamed',list_price=1,image_url=?,active=FALSE WHERE id=1", image);
       mvc.perform(get("/api/orders/" + id).cookie(customer)).andExpect(status().isOk())
           .andExpect(jsonPath("$.items[0].imageUrl").value(image))
           .andExpect(jsonPath("$.items[0].sku").value("MOC-CL-001"))
@@ -1118,8 +1119,8 @@ class ShopIntegrationTest {
       mvc.perform(get("/api/admin/orders/" + id).cookie(admin())).andExpect(status().isOk())
           .andExpect(jsonPath("$.items[0].imageUrl").value(image));
     } finally {
-      db.update("UPDATE product SET name=?,price=?,image_url=?,active=? WHERE id=1",
-          original.get("name"), original.get("price"), original.get("image_url"), original.get("active"));
+      db.update("UPDATE product SET name=?,list_price=?,image_url=?,active=? WHERE id=1",
+          original.get("name"), original.get("list_price"), original.get("image_url"), original.get("active"));
     }
   }
 
