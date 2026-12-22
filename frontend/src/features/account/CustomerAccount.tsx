@@ -111,9 +111,6 @@ export function CustomerAccount() {
           Đơn hàng của tôi
         </Link>
         <Link className="chip" href="/faults">Lỗi và khiếu nại</Link>
-        <Link className="chip" href="/profile">
-          Hồ sơ chăm sóc da
-        </Link>
       </nav>
     </div>
   );

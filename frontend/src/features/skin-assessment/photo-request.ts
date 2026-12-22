@@ -1,22 +1,16 @@
 import { MAX_SKIN_PHOTO_BYTES } from "@/lib/skin-photo";
-import type { SkinType, SkinPhotoPrediction, SkinPhotoQuality } from "@/types";
+import type { SkinPhotoPrediction, SkinPhotoQuality } from "@/types";
 
 export async function requestPhoto<
   T extends SkinPhotoQuality | SkinPhotoPrediction,
->(
-  operation: "quality" | "classify",
-  photo: Blob,
-  signal: AbortSignal,
-  candidate?: SkinType,
-) {
+>(operation: "quality" | "classify", photo: Blob, signal: AbortSignal) {
   let response: Response;
   try {
     response = await fetch(`/api/skin-assessment/${operation}`, {
       method: "POST",
       headers: {
         "Content-Type": "image/jpeg",
-        ...(candidate && {
-          "X-Moc-Questionnaire-Skin": candidate,
+        ...(operation === "classify" && {
           "X-Moc-Photo-Consent": "roboflow",
         }),
       },
@@ -32,7 +26,7 @@ export async function requestPhoto<
   if (response.status === 413)
     throw new Error("Ảnh vượt quá giới hạn kích thước.");
   if (response.status === 422)
-    throw new Error("Kết quả bảng hỏi chưa phù hợp để đối chiếu ảnh.");
+    throw new Error("Bạn cần đồng ý gửi ảnh trước khi phân tích.");
   if (response.status === 400 || response.status === 415) {
     throw new Error("Không đọc được ảnh. Hãy chụp lại hoặc chọn ảnh khác.");
   }

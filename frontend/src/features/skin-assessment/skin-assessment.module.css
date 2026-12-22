@@ -34,23 +34,32 @@
   max-width: 60ch;
 }
 
-.profileLink {
+.methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin-bottom: 1.25rem;
+}
+
+.methods button {
+  padding: 0.9rem 0.25rem;
+  font-weight: 600;
   color: var(--green);
-  font-size: 0.9375rem;
-  text-decoration: underline;
-  text-underline-offset: 0.24em;
-  white-space: nowrap;
+  background: #fffef9;
+  border: 1px solid var(--green);
+  border-radius: 2rem;
+}
+
+.methods button:hover,
+.methods button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
 }
 
 .assessmentForm,
 .result {
   max-width: 44rem;
-}
-
-.stepLabel {
-  margin: 0 0 0.5rem;
-  color: #505e51;
-  font-size: 0.875rem;
 }
 
 .panel {
@@ -357,11 +366,6 @@
 
   .intro h1 {
     font-size: 2.2rem;
-  }
-
-  .profileLink {
-    display: inline-block;
-    margin-top: 0.75rem;
   }
 
   .panel {

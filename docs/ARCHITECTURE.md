@@ -25,7 +25,7 @@ flowchart LR
 | `frontend/src/providers` | Session state and browser-local cart |
 | `frontend/src/lib` and `frontend/src/types` | Same-origin API client, CSRF, formatting, and frontend response contracts |
 
-The public skin assessment evaluates questionnaire answers in the browser. The Next.js classification route requires a questionnaire result and explicit photo consent. The private Python service screens the selected photo with YuNet. Next.js sends only accepted photos to Roboflow `skin-types/1` using a server-side API key. The browser displays one assessment based on the reported skin signs and uses the photo prediction as supporting context when available. The flow has no database writes.
+The public skin assessment offers independent Camera and Questionnaire modes. Questionnaire answers are evaluated in the browser. The Next.js classification route requires explicit photo consent. The private Python service screens the selected photo with YuNet. Next.js sends only accepted photos to Roboflow `skin-types/1` using a server-side API key. Camera uses the photo prediction directly. The flow has no database writes.
 
 ## Backend
 

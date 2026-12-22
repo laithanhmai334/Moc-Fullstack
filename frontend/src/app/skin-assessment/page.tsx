@@ -3,8 +3,7 @@ import { SkinAssessment } from "@/features/skin-assessment/SkinAssessment";
 
 export const metadata: Metadata = {
   title: "Tìm hiểu da",
-  description:
-    "Quan sát da theo vùng và dùng ảnh khuôn mặt để đối chiếu xu hướng loại da.",
+  description: "Tìm hiểu loại da qua ảnh khuôn mặt hoặc bốn câu hỏi về da.",
 };
 
 export default function Page() {

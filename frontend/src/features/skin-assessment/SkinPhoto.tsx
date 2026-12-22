@@ -233,11 +233,11 @@ export function SkinPhoto({
   return (
     <section className={styles.panel} aria-labelledby="skin-photo-heading">
       <h2 id="skin-photo-heading" ref={headingRef} tabIndex={-1}>
-        Quét mặt (tùy chọn)
+        Quét mặt
       </h2>
       <p>
         Dùng ánh sáng dịu và đều. Để lộ trán, hai má và cằm. Chọn ảnh mặt mộc,
-        không dùng bộ lọc. Bạn cũng có thể xem kết quả ngay.
+        không dùng bộ lọc.
       </p>
       <div className={styles.viewfinder}>
         <video
@@ -323,7 +323,7 @@ export function SkinPhoto({
       </div>
       <p className={styles.small}>
         Mộc kiểm tra chất lượng ảnh trước. Ảnh chỉ được gửi cho dịch vụ phân
-        tích bên ngoài khi bạn đồng ý và bảng hỏi cho xu hướng rõ.
+        tích bên ngoài khi bạn đồng ý.
       </p>
       {children}
     </section>

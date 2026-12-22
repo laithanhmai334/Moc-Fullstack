@@ -71,21 +71,3 @@ export function questionnaireType(answers: Answers): SkinType | null {
   if (lowOil && drynessRare) return "normal";
   return null;
 }
-
-export type Assessment =
-  | { skin: null }
-  | {
-      skin: SkinType;
-      photo: "skipped" | "supports" | "differs" | "unclear" | "unavailable";
-    };
-
-export function assessSkin(
-  skin: SkinType | null,
-  photo?: SkinType | "inconclusive" | "unavailable",
-): Assessment {
-  if (!skin) return { skin: null };
-  if (!photo) return { skin, photo: "skipped" };
-  if (photo === "inconclusive") return { skin, photo: "unclear" };
-  if (photo === "unavailable") return { skin, photo: "unavailable" };
-  return { skin, photo: photo === skin ? "supports" : "differs" };
-}

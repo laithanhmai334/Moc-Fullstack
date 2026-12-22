@@ -1,6 +1,5 @@
 import { classifyWithRoboflow } from "@/lib/roboflow-skin";
 import { MAX_SKIN_PHOTO_BYTES } from "@/lib/skin-photo";
-import { isSkinType } from "@/types";
 
 export const runtime = "nodejs";
 
@@ -64,10 +63,6 @@ export async function POST(
   if (request.headers.get("content-type") !== "image/jpeg")
     return error(415, "invalid_photo");
   if (operation === "classify") {
-    const candidate = request.headers.get("x-moc-questionnaire-skin");
-    if (!isSkinType(candidate)) {
-      return error(422, "photo_not_applicable");
-    }
     if (request.headers.get("x-moc-photo-consent") !== "roboflow") {
       return error(422, "photo_consent_required");
     }

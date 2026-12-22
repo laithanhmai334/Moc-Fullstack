@@ -7,7 +7,6 @@ import {
 } from "@/lib/storefront-contact";
 import styles from "./footer.module.css";
 import { BrandLogo } from "./BrandLogo";
-import { FooterProfileLink } from "./FooterProfileLink";
 
 export function Footer() {
   return (
@@ -43,7 +42,6 @@ export function Footer() {
               <li>
                 <Link href="/orders">Xem đơn hàng</Link>
               </li>
-              <FooterProfileLink />
               {zaloSupport && <li><a href={zaloSupport}>Chăm sóc khách hàng qua Zalo</a></li>}
             </ul>
             <p>Để yêu cầu đổi hàng, mở chi tiết đơn đã giao trong tài khoản.</p>

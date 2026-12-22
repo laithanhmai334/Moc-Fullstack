@@ -52,6 +52,25 @@ Backend tự tạo khóa ký JWT mới mỗi lần khởi động khi chạy ngo
 
 Đặt `PASSWORD_RESET_ORIGIN` là origin HTTPS của cửa hàng và `PASSWORD_RESET_FROM` là địa chỉ gửi đã được xác thực tại nhà cung cấp email. Cấu hình `SMTP_HOST`, `SMTP_PORT` (mặc định `587`), `SMTP_USERNAME` và `SMTP_PASSWORD` cho máy chủ SMTP hỗ trợ STARTTLS. Dùng các biến ở backend hoặc file môi trường của Compose. Dùng hộp thư kiểm thử để xác nhận thư đến và liên kết mở đúng origin trước khi bật cho khách hàng.
 
+### Thử xác thực trên Windows local
+
+Đặt khóa riêng của từng Admin trong `backend/.env.local` theo định dạng `ADMIN_TOTP_SECRETS` ở phần production và bật `moc.auth.admin-mfa-required=true`. Nhập phần giá trị Base32 của đúng email vào ứng dụng xác thực theo thời gian. Khi đăng nhập, nhập mã 6 số đang hiển thị. Mỗi mã chỉ dùng được một lần.
+
+Để nhận thư thử, cài Mailpit tại `%LOCALAPPDATA%\Moc\Mailpit\mailpit.exe`. Thêm các dòng sau vào `backend/.env.local` rồi chạy `backend/start-local.ps1`. Cấu hình SMTP này chỉ dùng cho Mailpit trên máy cá nhân.
+
+```properties
+MOC_LOCAL_MAILPIT=true
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
+spring.mail.properties.mail.smtp.starttls.required=false
+PASSWORD_RESET_ORIGIN=http://localhost:3000
+PASSWORD_RESET_FROM=no-reply@moc.local
+```
+
+Dùng tài khoản khách hàng thử tại [Quên mật khẩu](http://localhost:3000/reset-password) và mở thư trong [Mailpit](http://127.0.0.1:8025). Liên kết dùng một lần trong 30 phút. Hai yêu cầu gửi thư cách nhau ít nhất 5 phút. Đổi thành công sẽ đăng xuất mọi phiên cũ của khách hàng. Mọi người dùng trên cùng máy có thể đọc hộp thư thử. Không công khai cổng 8025 hoặc 1025 qua tunnel.
+
 ### Swagger UI
 
 Khi backend chạy, mở [Swagger UI](http://localhost:8080/swagger-ui.html) để xem và thử các endpoint Spring Boot. Có thể tải đặc tả [OpenAPI JSON](http://localhost:8080/v3/api-docs) hoặc [YAML](http://localhost:8080/v3/api-docs.yaml). Swagger UI và đặc tả OpenAPI mặc định tắt với profile `production`.
@@ -100,9 +119,9 @@ $env:MOC_SKIN_MODEL_DIR = 'D:\Moc_MobileNetV3_Large'
 & "$env:MOC_SKIN_MODEL_DIR\.venv\Scripts\python.exe" -B .\skin-inference\server.py
 ```
 
-Next.js mặc định gọi dịch vụ kiểm tra ảnh tại `http://127.0.0.1:8766`. Khi triển khai, đặt `SKIN_INFERENCE_URL` bên phía máy chủ nếu địa chỉ nội bộ khác. Bảng hỏi dùng được khi thiếu khóa hoặc khi người dùng bỏ qua ảnh. Khi người dùng chọn **Xem kết quả**, ảnh đạt kiểm tra được gửi đến dịch vụ phân loại bên ngoài nếu người dùng đã đồng ý và bảng hỏi cho xu hướng rõ. Từng câu trả lời ở lại trình duyệt.
+Next.js mặc định gọi dịch vụ kiểm tra ảnh tại `http://127.0.0.1:8766`. Khi triển khai, đặt `SKIN_INFERENCE_URL` bên phía máy chủ nếu địa chỉ nội bộ khác. Camera và Questionnaire hoạt động độc lập. Khi người dùng đồng ý và chọn **Phân tích ảnh**, Mộc gửi ảnh đạt yêu cầu đến dịch vụ phân loại bên ngoài. Từng câu trả lời ở lại trình duyệt.
 
-Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, cảm giác căng và dấu hiệu bong vảy trong hai tuần gần đây. Người dùng hoàn thành bảng hỏi trước, rồi có thể chọn quét mặt hoặc xem kết quả ngay. Trang hiển thị một kết quả và tối đa ba sản phẩm từ danh mục có nhãn loại da tương ứng. Khi bảng hỏi chưa cho xu hướng rõ, trang hướng dẫn quan sát thêm. Mục **Cơ sở khoa học** liên kết nghiên cứu gốc. Mộc chưa kiểm chứng bảng hỏi hoặc cách đối chiếu ảnh trên người dùng Việt Nam.
+Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, cảm giác căng và dấu hiệu bong vảy trong hai tuần gần đây. Trang hiển thị một kết quả và tối đa ba sản phẩm từ danh mục có nhãn loại da tương ứng. Khi bảng hỏi chưa cho xu hướng rõ, trang hướng dẫn quan sát thêm. Mục **Cơ sở khoa học** liên kết nghiên cứu gốc. Mộc chưa kiểm chứng bảng hỏi hoặc cách phân tích ảnh trên người dùng Việt Nam.
 
 ## Kiểm duyệt đánh giá
 

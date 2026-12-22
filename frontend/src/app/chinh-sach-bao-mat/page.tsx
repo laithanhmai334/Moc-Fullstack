@@ -62,7 +62,7 @@ export default function PrivacyPage() {
       <h2>Xem và cập nhật thông tin</h2>
       <p>
         Bạn có thể xem <Link href="/orders">đơn hàng của mình</Link> và cập nhật{" "}
-        <Link href="/profile">hồ sơ chăm sóc da</Link>. Các kênh hỗ trợ được
+        <Link href="/account">thông tin giao hàng</Link>. Các kênh hỗ trợ được
         công bố ở mục <a href="#lien-he-moc">Liên hệ</a> cuối trang.
       </p>
     </main>

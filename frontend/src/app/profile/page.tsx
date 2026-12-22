@@ -1,11 +1,5 @@
-import { ProfileForm } from "@/features/profile/ProfileForm";
-import { AuthGate } from "@/components/layout/AuthGate";
+import { redirect } from "next/navigation";
+
 export default function Page() {
-  return (
-    <main>
-      <AuthGate redirectStaff>
-        <ProfileForm />
-      </AuthGate>
-    </main>
-  );
+  redirect("/skin-assessment");
 }

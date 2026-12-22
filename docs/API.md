@@ -74,7 +74,7 @@ Admin products expose the configured discount and optional ISO offset timestamps
 These Next.js routes use the private Python photo quality service. Send raw `image/jpeg` bytes, up to 2 MiB and 1280 px per edge. Responses use `Cache-Control: no-store`.
 
 - `POST /api/skin-assessment/quality` returns `{status}`. `ready` means the image passed the YuNet and photo quality checks.
-- `POST /api/skin-assessment/classify` accepts the questionnaire result in `X-Moc-Questionnaire-Skin` (`dry`, `oily`, `normal`, or `combination`) and requires `X-Moc-Photo-Consent: roboflow` for the external upload. A missing or unsupported result returns `422` with `{error:"photo_not_applicable"}`. Missing consent returns `422` with `{error:"photo_consent_required"}`.
+- `POST /api/skin-assessment/classify` works independently of the questionnaire and requires `X-Moc-Photo-Consent: roboflow` for the external upload. Missing consent returns `422` with `{error:"photo_consent_required"}`.
 - The route repeats quality screening and sends only the accepted JPEG to Roboflow `skin-types/1`. A single supported label returns `{status:"ready",prediction,scores}`. Scores contain any valid per-class scores returned by Roboflow and need not sum to one. Zero, multiple, or unsupported labels return `{status:"inconclusive"}`. An image that fails screening returns `{status}` with a quality code.
 - Quality codes are `low_resolution`, `too_dark`, `too_bright`, `face_not_visible`, `multiple_faces`, `center_face`, `move_closer`, `move_back`, `blurred`, and `face_forward`.
 - Rejected requests return `{error}` and an HTTP error status. Missing Roboflow configuration returns `503` with `{error:"photo_model_unconfigured"}`. Service failures or overload can also return `503`.

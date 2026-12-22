@@ -39,7 +39,9 @@ export function ProductCard({
           {p.name}
         </Link>
       </h3>
-      <ProductRating summary={p.reviewSummary} />
+      {!!p.reviewSummary?.count && p.reviewSummary.average != null && (
+        <ProductRating summary={p.reviewSummary} />
+      )}
       <ProductDescription
         value={p.description}
         format={p.descriptionFormat}

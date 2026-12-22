@@ -22,13 +22,13 @@ test("Khách xem danh mục, tìm sản phẩm và mở chi tiết", async ({
 
 test("Hoàn thành đánh giá da bằng bảng hỏi", async ({ page }) => {
   await page.goto("/skin-assessment");
+  await page.getByRole("button", { name: "Questionnaire" }).click();
   const questions = page
     .getByRole("group")
     .filter({ has: page.getByRole("radio") });
   await expect(questions.first()).toBeVisible();
   for (const question of await questions.all())
     await question.getByRole("radio").first().check();
-  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
   await page.getByRole("button", { name: "Xem kết quả", exact: true }).click();
   await expect(page.locator("#skin-result-heading")).toBeVisible();
 });
@@ -40,7 +40,6 @@ test("Phân tích ảnh trả lỗi khi khách chưa cấp quyền gửi ảnh",
     data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
     headers: {
       "content-type": "image/jpeg",
-      "x-moc-questionnaire-skin": "normal",
     },
   });
   expect(response.status()).toBe(422);

@@ -1,33 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, json, message } from "@/lib/api";
 
 const path = "/auth/password-reset";
 
 export function PasswordResetForm() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
+  const consumedFragment = useRef(false);
   const [available, setAvailable] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const token = fragment.get("token") || null;
-    setToken(token);
-    if (token !== null) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      return;
-    }
     const request = new AbortController();
-    void api<{ enabled: boolean }>(path, { signal: request.signal }).then(result => {
-      if (!request.signal.aborted) setAvailable(result.enabled);
-    }).catch(error => {
-      if (!request.signal.aborted) setError(message(error));
-    });
-    return () => request.abort();
+    function readLink() {
+      const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
+      if (!value) return;
+      request.abort();
+      consumedFragment.current = true;
+      setToken(value);
+      setDone(false);
+      setError("");
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    window.addEventListener("hashchange", readLink);
+    readLink();
+    // Strict Mode can run this effect again after readLink has cleared the URL.
+    if (!consumedFragment.current) {
+      setToken(null);
+      void api<{ enabled: boolean }>(path, { signal: request.signal }).then(result => {
+        if (!request.signal.aborted) setAvailable(result.enabled);
+      }).catch(error => {
+        if (!request.signal.aborted) setError(message(error));
+      });
+    }
+    return () => {
+      request.abort();
+      window.removeEventListener("hashchange", readLink);
+    };
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -57,7 +70,7 @@ export function PasswordResetForm() {
         <p role="status">Đang kiểm tra…</p>
       ) : done ? (
         <p role="status">{token ? "Đã đổi mật khẩu. Vui lòng đăng nhập lại."
-          : "Nếu email thuộc tài khoản khách hàng đang hoạt động, Mộc sẽ gửi liên kết đặt lại mật khẩu."}</p>
+          : "Nếu email thuộc tài khoản khách hàng đang hoạt động, Mộc sẽ gửi liên kết dùng một lần, có hiệu lực trong 30 phút. Vui lòng chờ 5 phút trước khi yêu cầu gửi lại."}</p>
       ) : token || available ? (
         <form className="form-stack" method="post" onSubmit={submit}>
           {token ? <>
