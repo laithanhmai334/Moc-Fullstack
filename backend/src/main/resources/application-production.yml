@@ -1,3 +1,8 @@
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 moc:
   cookie-secure: true
   auth:

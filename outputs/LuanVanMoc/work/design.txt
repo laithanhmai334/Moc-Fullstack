@@ -1,0 +1,199 @@
+#Chương 3. THIẾT KẾ
+##3.1 Kiến trúc tổng thể
+Trình duyệt tải trang từ Next.js và gửi yêu cầu đến cùng nguồn. Đường đi của yêu cầu phụ thuộc vào dữ liệu cần xử lý. Luồng tạo đơn đi qua Spring Boot để thực hiện giao dịch trên PostgreSQL. Luồng ảnh sử dụng các tuyến riêng của Next.js và dịch vụ Python. Phản hồi phân loại ảnh không tự ghi thành một giao dịch mua hàng.
+@ARCH
+~Hình 3.1. Thành phần xử lý đơn hàng và đánh giá da
+SePay gửi sự kiện thanh toán độc lập với phiên trình duyệt. Máy chủ lưu sự kiện phục vụ đối chiếu và kiểm tra giao dịch trước khi quyết định tác động lên đơn. Nếu khách đóng trang trong lúc chuyển khoản, mã giao dịch và đơn liên quan vẫn là căn cứ để bộ phận vận hành kiểm tra.
+##3.1.1 Phân chia trách nhiệm
+Thành phần giao diện giữ trạng thái tạm như số lượng khách đang chọn. Lớp dịch vụ kiểm tra điều kiện của hành động. Lớp truy cập dữ liệu thực hiện câu lệnh có tham số. Ràng buộc duy nhất trong cơ sở dữ liệu bảo vệ các khóa định danh khi hai yêu cầu tới sát nhau. Mỗi lớp xử lý một dạng sai lệch mà lớp trước có thể bỏ sót.
+#>3.2 Mô hình dữ liệu
+Đơn bán là điểm nối giữa người mua, sản phẩm, giao nhận và thanh toán. Quan hệ nhiều sản phẩm trên một đơn được tách qua dòng hàng. Một khách có thể có nhiều đơn, trong khi một đơn vãng lai có thể chưa gắn tài khoản. Trên hình 3.2, các đường nối thể hiện quan hệ nghiệp vụ chính, lược bỏ những bảng lịch sử và tệp bằng chứng.
+@ER
+~Hình 3.2. Quan hệ giữa các thực thể của đơn bán
+|Thực thể|Dữ liệu cần giữ|Mục đích
+|shop_order|Chủ sở hữu, tổng tiền, trạng thái, mốc giao|Xác định phạm vi truy cập và kỳ báo cáo
+|order_item|Mã sản phẩm, tên, giá, lượng, giá vốn dòng|Tái hiện nội dung lúc đặt hàng
+|order_delivery|Phân công, kết quả giao, tiền thu hộ|Truy trách nhiệm thực hiện
+|parcel_event|Hành động, người thực hiện, thời gian|Dựng lại diễn biến bàn giao
+|order_exchange|Đơn nguồn và tiến trình đổi|Quản lý các lần xử lý sau mua
+|order_exchange_line|Mặt hàng trả và hàng thay thế|Kiểm tra số lượng cùng giới hạn giá trị
+#>3.2.1 Mua hàng và quản lý lô
+Đơn mua ghi nhà cung cấp, ngày đến hạn và các dòng dự kiến nhập. Khóa ghép của purchase_line gồm mã đơn mua và mã sản phẩm. Mỗi sản phẩm chỉ có một dòng trong cùng đơn mua. Khi nhận đủ hàng, hệ thống tạo phiếu nhập và liên kết với đơn mua. Ràng buộc duy nhất trên mã phiếu ngăn việc dùng một phiếu để xác nhận cho nhiều đơn [5].
+~Bảng 3.1. Ràng buộc dữ liệu nhập hàng
+|Bảng|Ràng buộc|Hệ quả
+|purchase_order|Khóa yêu cầu duy nhất, khi hủy chưa có phiếu nhận|Gửi lặp có thể nhận diện, tránh hủy nhầm phiếu đã nhận
+|purchase_line|Lượng và đơn giá nhập dương|Giá trị dự kiến tính từ các dòng hợp lệ
+|stock_lot|Hạn dùng sau ngày sản xuất, lượng không âm|Kiểm soát dữ liệu từng lô
+|supplier_payment|Tham chiếu thanh toán duy nhất|Nhiều lần chi cho một đơn có thể đối soát độc lập
+Khi cùng một SKU về trong hai lô khác hạn, quy trình nhận trọn đơn yêu cầu tách đơn mua. Hạn chế này có ý nghĩa với mỹ phẩm vì cửa hàng phải biết chính xác lượng nào gần hết hạn. Gộp hai lô vào một ngày giả định sẽ làm sai căn cứ xuất kho.
+##3.2.2 Kiểm kê
+Giả sử sổ ghi 20 chai, nhân viên đếm được 19. Trong lúc nhập kết quả, một giao dịch bán đã làm số trên sổ giảm còn 19. Nếu tiếp tục trừ thêm một chai thì sổ chỉ còn 18. Yêu cầu kiểm kê vì thế mang theo cả số trên sổ lúc bắt đầu và số đếm thực tế. Khi số dự kiến đã cũ, nhân viên cần đối chiếu lại các giao dịch xen giữa.
+#>3.3 Mô hình xử lý gợi ý
+Gọi P là tập sản phẩm dịch vụ lấy từ kho dữ liệu, B là ngân sách, A là tập tên thành phần cần tránh, s là loại da và c là danh mục tùy chọn. Với sản phẩm x, ký hiệu I(x) là tập thành phần và S(x) là tập nhãn loại da. Hàm tách chuỗi chuyển chữ thường, tách theo dấu phẩy, bỏ khoảng trắng hai đầu và loại phần tử rỗng [4].
+~Bảng 3.2. Thứ tự xử lý trong RecommendationService
+|Bước|Điều kiện hoặc phép tính|Hệ quả
+|1|Chưa chọn c hoặc nhóm của x bằng c|Thu hẹp tập sản phẩm
+|2|Tồn của x lớn hơn 0 và giá của x ≤ B|Chấp nhận giá bằng đúng ngân sách
+|3|I(x) ∩ A = ∅|Loại khi trùng ít nhất một tên đã chuẩn hóa
+|4|Điểm = 10 + 60 × 1[s thuộc S(x)]|Ứng viên nhận 10 hoặc 70 điểm
+|5|Giữ điểm lớn hơn 10|Chỉ còn ứng viên khớp loại da
+|6|Điểm giảm dần, ID tăng dần|Lấy tối đa tám sản phẩm
+Ký hiệu 1[điều kiện] bằng một khi điều kiện đúng và bằng không khi sai. Vì ngưỡng ở bước 5 loại mọi kết quả có 10 điểm, phép sắp xếp ở bước 6 tương đương sắp theo ID tăng dần trên tập hợp lệ. Chỉ thay trọng số 60 bằng một số dương khác sẽ giữ nguyên thứ tự. Muốn thay đổi thứ tự, cần một tiêu chí có giá trị khác nhau giữa các sản phẩm đã qua lọc.
+Với n sản phẩm, m ứng viên đạt ngưỡng và L là tổng chiều dài chuỗi được xử lý, chi phí kỳ vọng khi dùng tập băm và sắp xếp so sánh là O(n + L + m log m). Giới hạn tám kết quả được áp dụng sau sắp xếp nên dịch vụ vẫn phải xét các ứng viên trước khi trả kết quả.
+#>3.4 Mô hình xử lý đơn hàng
+@FLOW
+~Hình 3.3. Trình tự tạo đơn và xử lý phản hồi bị mất
+Sau khi ghi đơn thành công, kết nối có thể bị ngắt trước khi trình duyệt nhận mã đơn. Đối với khách, thao tác có vẻ thất bại. Đối với kho, số lượng đã giảm. Việc giữ nguyên khóa yêu cầu khi thử lại giúp máy chủ tìm giao dịch đã ghi trong phạm vi tài khoản hoặc quyền truy cập của khách vãng lai [2].
+##3.4.1 Trạng thái song song
+|Chiều theo dõi|Câu hỏi|Ví dụ sau khi khách nhận hàng
+|Đơn bán|Cam kết giao đã hoàn tất chưa?|Đã giao
+|Thanh toán|Khách đã trả bao nhiêu?|Đã trả đủ 180.000 đồng
+|Giữ kiện|Ai đang giữ hiện vật?|Đã chuyển cho khách
+|Đối soát COD|Cửa hàng đã nhận bao nhiêu?|Mới kiểm nhận 150.000 đồng
+|Hậu mãi|Món nào còn đủ điều kiện đổi?|Kiểm tra từng dòng theo thời điểm nhận
+Một đơn có thể đồng thời hoàn thành giao hàng và còn tiền thu hộ chưa nộp. Nếu báo cáo dùng duy nhất trạng thái đã giao để kết luận đã thu đủ tiền về quỹ, khoản chênh lệch sẽ biến mất khỏi danh sách cần xử lý.
+#>3.4.2 Phân trang lịch sử đơn
+Khi khách sắp xếp theo tổng tiền giảm dần, hệ thống dùng cặp giá trị (tổng tiền, mã đơn) theo cùng chiều. Giả sử bốn đơn có mã 103, 102, 101, 104 và tổng tiền lần lượt là 180.000, 180.000, 180.000, 100.000 đồng. Trang đầu có hai dòng và kết thúc tại mã 102. Trang kế tiếp cần trả mã 101 trước mã 104 dù mã 104 lớn hơn 102.
+~Bảng 3.3. So sánh điều kiện lấy trang tiếp theo
+|Điều kiện|Kết quả trên ví dụ|Nhận xét
+|Tổng tiền nhỏ hơn 180.000|104|Bỏ sót mã 101
+|ID nhỏ hơn 102|101|Bỏ sót mã 104
+|Cặp (tổng, ID) nhỏ hơn (180.000, 102)|101, 104|Giữ đủ đơn bằng giá và đơn giá thấp hơn
+OrderFilters.appendPage yêu cầu beforeTotal khi có before và đang sắp xếp theo giá. Một yêu cầu thiếu tổng tiền sẽ bị từ chối. Để kiểm tra nhánh này, phiên khách hàng phải còn hiệu lực. Nếu xác thực thất bại thì yêu cầu dừng trước khi tới logic phân trang.
+##3.4.3 Xác thực và phân quyền
+Sau đăng nhập, máy chủ gửi JWT trong cookie MOC_AUTH có thuộc tính HttpOnly. AuthFilter đọc cookie và chuyển cho dịch vụ xác thực. Máy chủ kiểm tra chữ ký, tra phiên bằng giá trị băm và sử dụng quyền hiện tại của tài khoản. Phiên hết hiệu lực sau 60 phút không hoạt động hoặc tối đa bảy ngày từ khi cấp [3].
+Xác thực chỉ xác định chủ thể gửi yêu cầu. Với đường dẫn chi tiết, máy chủ còn cần đối chiếu chủ sở hữu hoặc người được phân công. Với thao tác thay đổi dữ liệu dựa trên cookie, cơ chế CSRF kiểm tra yêu cầu phát sinh trong ngữ cảnh hợp lệ.
+#>3.5 Thiết kế bảng lương và báo cáo tài chính
+PayrollCalculation tách thời lượng trong ca khỏi thời gian ngoài ca. Lương cố định dùng mức cơ sở. Lương tháng phân bổ theo số phút được ghi nhận trên tổng số phút kế hoạch. Lương ngày thực hiện phép phân bổ cho từng ngày rồi cộng lại. Lương giờ quy đổi số phút được ghi nhận theo đơn giá một giờ. Thời gian ngoài ca được thanh toán tối đa bằng phần đã duyệt và thực tế phát sinh.
+Một nhân viên có ca từ 08 giờ đến 16 giờ, vào lúc 08 giờ 30 và ra lúc 16 giờ 30. Phần giao giữa khoảng làm thực tế và ca là 450 phút. Với 60.000 đồng mỗi giờ, phần trong ca là 450.000 đồng. Ba mươi phút sau ca được ghi nhận riêng, chờ quyết định duyệt. Nếu cộng toàn bộ tám giờ ngay từ đầu, tiền trong ca sẽ cao hơn 30.000 đồng.
+##3.5.1 Căn cứ ghi nhận
+|Chỉ tiêu|Mốc và căn cứ tính
+|Doanh thu quản trị|Đơn đã giao trong tháng, có xét số thực thu và phần hoàn của giao dịch VA liên quan
+|Giá vốn|Cộng giá vốn dòng đã lưu. Khi thiếu, dùng giá vốn hiện tại nhân số lượng và đếm dòng ước tính
+|Tiền lương|Tổng tiền theo bảng lương kỳ đang xem, theo dõi riêng phần chưa chi
+|Chi phí vận hành|Khoản phát sinh theo ngày trong tháng
+|Nợ nhà cung cấp và COD|Số dư tại thời điểm truy vấn
+FinanceController xác định tháng bằng khoảng từ đầu ngày đầu tháng đến trước đầu tháng sau theo giờ Việt Nam. Cách dùng khoảng nửa mở đảm bảo giao dịch đúng 00 giờ đầu tháng chỉ thuộc một kỳ. Lợi nhuận ở đây là chỉ tiêu quản trị ước tính. Khoản hao hụt hay phí phát sinh ngoài công thức cần được ghi nhận theo nghiệp vụ chi phí.
+#>3.6 Hệ thống màn hình
+Trong các đường dẫn của Mộc, [id] là mã bản ghi cần tra cứu [6].
+~Bảng 3.4. Màn hình theo nhiệm vụ
+|Màn hình|Đường dẫn|Quyết định tại màn hình
+|Tìm hiểu da|/skin-assessment|Trả lời bảng hỏi, lựa chọn dùng ảnh
+|Hồ sơ|/profile|Lưu tiêu chí và xem lý do gợi ý
+|Sản phẩm|/products/[id]|Đọc thông tin và chọn mua
+|Giỏ hàng|/cart|Xác nhận số lượng, địa chỉ và thanh toán
+|Đơn cá nhân|/orders/[id]|Kiểm tra trạng thái, xử lý sau mua
+|Đơn vãng lai|/guest-order/[id]|Tra cứu theo quyền riêng của đơn
+|Điều phối|/admin/deliveries|Theo dõi công việc giao hàng
+|Đổi hàng|/admin/exchanges/[id]|Đối chiếu yêu cầu và từng chặng
+|Giao hàng|/shipper/deliveries/[id]|Cập nhật tác nghiệp theo phân công
+|Nhận hàng đổi|/shipper/returns|Xem công việc lấy và giao thay thế
+|Lương|/admin/shipper-payroll|Kiểm tra dữ liệu công và thanh toán
+|Lương cá nhân|/staff/payroll|Đối chiếu khoản được nhận
+
+#Chương 4. THỬ NGHIỆM
+##4.1 Thiết kế thử nghiệm gợi ý
+Mục tiêu là kiểm tra kết quả của các luật lọc và xác định yếu tố quyết định thứ tự hiển thị. Thử nghiệm trích nguyên phần mã Java từ khai báo Match đến hết RecommendationService, bao gồm tokens và suggest. Kho dữ liệu được thay bằng danh sách trong bộ nhớ. Chương trình chạy trên JDK 21, đưa sản phẩm vào theo ID giảm dần để phân biệt thứ tự đầu vào với thứ tự trả về.
+~Bảng 4.1. Cấu hình 15 sản phẩm giả lập
+|Thuộc tính|Giá trị mặc định|Ngoại lệ theo ID
+|Giá|180.000 đồng|ID 3 giá 180.001 đồng
+|Tồn|Một đơn vị|ID 2 hết hàng
+|Loại da|oily|ID 5 là dry
+|Danh mục|Nhóm 1|ID 6, 14, 15 thuộc nhóm 2
+|Thành phần|Water|ID 4 ghi Water, PARFUM kèm khoảng trắng cuối. ID 7 ghi Fragrance.
+Cấu hình gốc chọn da dầu, ngân sách 180.000 đồng, tránh parfum và không giới hạn nhóm. Các cấu hình sau thay đổi từng yếu tố so với cấu hình gốc. Riêng cấu hình cuối cùng đồng thời tăng ngân sách và xóa danh sách tránh để kiểm tra hai sản phẩm vừa đủ điều kiện quay lại.
+Đơn vị quan sát là danh sách mã sản phẩm cùng điểm ứng với một hồ sơ. Thử nghiệm này kiểm tra phần xử lý trong bộ nhớ. Truy vấn danh mục thật, xác thực, ảnh, giao diện và tốc độ mạng nằm ngoài phép đo.
+#>4.2 Kết quả thử nghiệm gợi ý
+~Bảng 4.2. Kết quả thực thi mã Java
+|Ca|Thay đổi so với gốc|ID theo thứ tự trả về|Số món
+|G1|Giữ cấu hình gốc|1, 6, 7, 8, 9, 10, 11, 12|8
+|G2|Ngân sách 179.999 đồng|Rỗng|0
+|G3|Chuyển sang da khô|5|1
+|G4|Chỉ lấy nhóm 2|6, 14, 15|3
+|G5|Tránh cả parfum và fragrance|1, 6, 8, 9, 10, 11, 12, 13|8
+|G6|Ngân sách 180.001 đồng, bỏ điều kiện tránh|1, 3, 4, 6, 7, 8, 9, 10|8
+G1 có 11 ứng viên thỏa điều kiện. Bốn sản phẩm bị loại lần lượt vì hết hàng, vượt ngân sách, trùng tên cần tránh và sai loại da. Trong 11 ứng viên, ba mã cao nhất vắng mặt vì giới hạn tám kết quả. Với đầu vào giảm dần, kết quả có ID tăng dần. Toàn bộ 28 lượt xuất hiện trong sáu cấu hình đều có điểm 70.
+##4.2.1 Mức độ đa dạng
+Ở G1, nhóm 2 có ba trong 11 ứng viên, tương đương 27,3%, nhưng chỉ chiếm một trong tám vị trí hiển thị, tương đương 12,5%. Tỷ lệ này minh họa ảnh hưởng của giới hạn và thứ tự ID trên bộ dữ liệu giả lập. Muốn kết luận về thiên lệch của danh mục thực tế cần lặp lại trên nhiều phân bố mã và nhiều hồ sơ.
+G1 và G5 cũng cho thấy cách ghi thành phần ảnh hưởng trực tiếp đến kết quả. Khi thêm fragrance vào danh sách tránh, ID 7 bị loại và ID 13 điền vào vị trí còn trống. Người mua cần biết phép lọc chỉ đối chiếu tên được khai báo.
+#>4.3 Đối chiếu phương án xếp hạng
+Một phương án thử trên giấy là ưu tiên lần lượt từng nhóm còn ứng viên, giữ ID tăng dần trong mỗi nhóm. Với G1, hàng đợi nhóm 1 gồm 1, 7, 8, 9, 10, 11, 12, 13. Hàng đợi nhóm 2 gồm 6, 14, 15. Bắt đầu từ nhóm 1 và bỏ qua nhóm đã hết phần tử cho kết quả ở bảng 4.3.
+~Bảng 4.3. So sánh trên cùng tập ứng viên G1
+|Tiêu chí|Thứ tự hiện hành|Luân phiên nhóm, tính tay
+|Tám ID đầu|1, 6, 7, 8, 9, 10, 11, 12|1, 6, 7, 14, 8, 15, 9, 10
+|Số nhóm xuất hiện|2|2
+|Số vị trí của nhóm 2|1|3
+|Vi phạm luật lọc theo chuỗi|0|0
+Cả hai danh sách đều có đủ hai nhóm. Nếu chỉ đếm số nhóm, phép đo sẽ bỏ qua thay đổi về mức độ tập trung. Ngược lại, việc tăng số vị trí của nhóm 2 chưa chứng minh người mua thích các sản phẩm ấy hơn. Với người đang tìm một loại serum cụ thể, dành vị trí cho một nhóm khác còn có thể làm giảm giá trị của danh sách.
+Để đánh giá chất lượng xếp hạng, cần bổ sung hồ sơ có mục tiêu chăm sóc, nhãn công dụng đã kiểm tra và đánh giá độc lập của người dùng cho từng ứng viên. Có thể tính tỷ lệ sản phẩm được người dùng chọn là phù hợp trong tám vị trí đầu, sau đó so sánh các phương án trên cùng hồ sơ. Những hồ sơ có ít hơn tám ứng viên cần báo cáo riêng để tránh nhầm thiếu nguồn cung với chất lượng sắp xếp thấp.
+#>4.4 Kiểm thử nghiệp vụ
+Bộ kiểm thử Mộc gồm 400 ca thuộc 27 nhóm [7]. Mỗi ca có tiền điều kiện, thao tác và kết quả mong đợi. Phụ lục A thống kê số ca theo nhóm. Một ca chỉ có thể kết luận đạt khi có kết quả thực tế phù hợp với tiêu chí đã định. Hai ví dụ dưới đây trình bày cách lập chuẩn đối chiếu.
+##4.4.1 Lợi nhuận tháng và lương chưa trả
+Giả sử kỳ kiểm thử độc lập chỉ có một đơn giao thành công và đã thu đủ. Khách mua hai chai Serum Mây và một chai Serum Nắng. Đơn không giảm giá. Chi phí phát sinh gồm 20.000 đồng bao bì và một bảng lương cố định 80.000 đồng chưa trả.
+~Bảng 4.4. Giá trị đối chiếu cho BC-01 và BC-02
+|Mặt hàng|Số chai|Đơn giá bán|Vốn mỗi chai|Lãi gộp
+|Serum Mây|2|180.000|100.000|160.000
+|Serum Nắng|1|100.000|60.000|40.000
+Doanh thu bằng 2 × 180.000 + 100.000 = 460.000 đồng. Giá vốn bằng 2 × 100.000 + 60.000 = 260.000 đồng. Lãi gộp là 200.000 đồng. Trừ lương và bao bì cho lợi nhuận ước tính 100.000 đồng. Khi quản trị viên trả lương, số chưa chi giảm từ 80.000 về 0 và lợi nhuận vẫn là 100.000 đồng.
+##4.4.2 Phân trang thiếu tổng tiền
+Với DH-18, gọi GET /api/orders?sort=PRICE_DESC&before=102 trong phiên hợp lệ, thay 102 bằng ID cuối trang thử. Kết quả mong đợi là HTTP 400 với thông báo “Thiếu tổng tiền để phân trang theo giá”. Gửi lại với beforeTotal đúng và kiểm tra cả hai trang để xác định có bỏ sót hoặc lặp đơn bằng giá hay không.
+#>4.5 Kết quả kiểm thử tự động đã lưu
+Mười tệp tổng hợp Maven Surefire trong thư mục backend/target/surefire-reports ghi nhận 51 lượt kiểm thử, không có lỗi, thất bại hoặc lượt bỏ qua tại thời điểm các tệp được tạo [8]. Mỗi tệp mô tả một lớp kiểm thử và có thể được sinh ở lần chạy khác nhau.
+~Bảng 4.5. Số lượt theo lớp kiểm thử đã lưu
+@TESTS
+Các báo cáo này có giá trị trong phạm vi phương thức đã chạy. Chẳng hạn, tệp ShopIntegrationTest chỉ ghi một lượt về hạn mức COD. Không thể dùng một lượt đó làm bằng chứng cho toàn bộ quy trình mua, đổi, giao và thanh toán. Bộ 400 ca nghiệp vụ cũng dùng cách chia tình huống khác với các phương thức Java nên không thể lấy 51 chia cho 400 để suy ra tỷ lệ bao phủ.
+##4.6 Giới hạn của kết quả
+Kết quả sáu cấu hình ở mục 4.2 được tạo trực tiếp từ logic gợi ý. Các phép tính ở mục 4.4 là chuẩn đối chiếu. Để xác nhận trên hệ thống tích hợp cần lưu phiên bản triển khai, dữ liệu trước và sau, kết quả thực tế cùng bằng chứng đã loại thông tin cá nhân.
+#>4.7 Xử lý các trường hợp ngoại lệ
+~Bảng 4.6. Điểm phục hồi và tiêu chí kiểm tra
+|Sự cố|Hành động phục hồi|Dữ liệu cần kiểm tra
+|Mất mạng ngay sau khi đặt|Tra cứu hoặc gửi lại cùng khóa|Một đơn, tồn giảm đúng một lần
+|Phản hồi thanh toán đến trễ|Đối chiếu giao dịch với trạng thái mới nhất|Đơn đã hủy vẫn có lịch sử giao dịch đến muộn
+|Hai người duyệt cùng lúc|Đọc lại phiên bản và số lượng còn lại|Không phân bổ vượt lượng thực có
+|Không liên hệ được khách|Cập nhật sự cố và xác định nơi giữ kiện|Người giữ và lịch giao lại
+|Đổi bị từ chối sau lấy hàng|Theo dõi việc trao trả hiện vật|Xác nhận khách đã nhận lại
+|Ảnh không đủ chất lượng|Thông báo lý do và cho phép chụp lại|Ảnh không đạt dừng ở bước kiểm tra
+|Dòng cũ thiếu vốn|Dùng vốn hiện tại và đếm dòng ước tính|Có thể giải thích chênh lệch báo cáo
+Khi kiểm thử cạnh tranh, hai yêu cầu cần cùng xuất phát từ một trạng thái ban đầu. Ví dụ, hai quản trị viên cùng thấy một sản phẩm thay thế còn đúng một đơn vị. Nếu cả hai yêu cầu đổi cùng được duyệt, việc kiểm tra riêng mã phản hồi sẽ bỏ qua khả năng cấp trùng hàng. Cần đọc lại lượng đã phân bổ, số yêu cầu được duyệt và số còn khả dụng trong cùng đợt thử.
+Đối với tích hợp bên thứ ba, phản hồi mô phỏng giúp tái tạo chính xác lỗi mạng hoặc thông báo đến sai thứ tự. Thử nghiệm với môi trường của nhà cung cấp vẫn cần thiết để kiểm tra cấu hình thực tế, cách gửi lại sự kiện và dữ liệu trên chứng từ.
+#Chương 5. KẾT LUẬN
+##5.1 Đối chiếu kết quả với mục tiêu
+Website Mộc đã hình thành luồng mua sản phẩm chăm sóc da từ tra cứu đến quản lý đơn sau bán. Phần gợi ý cho phép giải thích điều kiện ngân sách và sự tương ứng với loại da. Thử nghiệm cho thấy logic hiện tại giải quyết tốt hơn câu hỏi “sản phẩm nào qua bộ lọc” so với câu hỏi “trong những sản phẩm đã qua lọc, sản phẩm nào nên đứng đầu”.
+|Mục tiêu đề cương|Căn cứ quan sát|Giới hạn đánh giá
+|Quản lý sản phẩm|Quy trình nhập nháp, xuất bản và quản lý kho|Cần đối chiếu độ đầy đủ của nhãn thực tế
+|Gợi ý cá nhân|Sáu cấu hình chạy tách biệt|Ứng viên cùng điểm, phụ thuộc ID
+|Tư vấn theo nhu cầu|Hồ sơ có loại da, nhóm, ngân sách và điều kiện tránh|Chưa có trọng số mục tiêu chăm sóc độc lập trong hàm đã khảo sát
+|Đặt và theo dõi đơn|Dòng hàng lưu tại lúc mua, quyền truy cập và lịch sử|Cần hoàn tất thử nghiệm liên vai trò
+|Quản trị vận hành|Lô, công nợ, COD, ca và lương|Cần đối chiếu số thực tế trong kỳ độc lập
+##5.2 Các vấn đề còn tồn đọng
+Tên thành phần nằm trong chuỗi tự do khiến kết quả phụ thuộc cách nhập liệu. Dữ liệu không đầy đủ còn có thể khiến hệ thống giữ một sản phẩm mà khách muốn tránh. Mặt khác, giới hạn tám vị trí có thể làm các sản phẩm mang ID lớn ít xuất hiện. Mức độ ảnh hưởng đến quyết định mua vẫn cần dữ liệu người dùng.
+#>5.3 Hướng phát triển
+Ưu tiên đầu tiên là xây dựng danh mục thành phần có tên chuẩn, cách viết khác và nguồn đối chiếu. Nhân viên cần xem được cả nhãn gốc lẫn tên đã ánh xạ, đặc biệt khi một cách viết có thể chỉ nhiều chất khác nhau. Các trường hợp chưa xác định cần có trạng thái chờ kiểm tra. Chỉ số theo dõi phù hợp là số tên chưa ánh xạ trên tổng số tên xuất hiện trong lô nhập.
+Tiếp theo, cần thu thập mục tiêu chăm sóc dưới dạng thuộc tính có thể đối sánh với công dụng đã được kiểm tra. Luật loại trừ tiếp tục được áp dụng trước bước tính điểm. Có thể so sánh thứ tự ID hiện tại với thứ tự theo công dụng và phương án luân phiên nhóm trên cùng tập ứng viên. Mọi phương án cần báo cáo số vi phạm điều kiện bắt buộc bên cạnh chỉ số phù hợp do người dùng đánh giá.
+Đề cương cũng đặt ra hướng gợi ý sản phẩm bổ sung. Để kiểm chứng chức năng này, cần phân biệt món có thể dùng bổ sung với món cùng nhóm để thay thế. Một quy tắc ghép nên giữ được nguồn căn cứ, điều kiện áp dụng và lý do hiển thị. Các sản phẩm bổ sung vẫn phải qua bước kiểm tra tồn, ngân sách và thành phần mà khách đã khai báo.
+Về vận hành, cần lưu kết quả chạy theo từng phiên bản phần mềm và liên kết ca nghiệp vụ với bằng chứng kiểm thử. Khi thay đổi một điều kiện như thời hạn đổi hàng, nhóm phát triển có thể lần theo quan hệ này để chọn lại ca biên, kiểm tra giao diện và cập nhật đặc tả.
+Giá trị thực tiễn của đề tài nằm ở khả năng giải thích quyết định tại từng thời điểm. Người mua cần biết vì sao một sản phẩm xuất hiện. Nhân viên cần biết kiện hàng ở đâu. Quản trị viên cần biết vì sao tiền đã thu khác tiền đã nhận. Mỗi câu hỏi đòi hỏi hệ thống giữ đúng dữ liệu gốc và thời điểm phát sinh.
+#TÀI LIỆU THAM KHẢO
+[1] Trương Nhã Nguyên. Mô tả luận văn Xây dựng website bán sản phẩm chăm sóc da. Tài liệu đăng ký đề tài và kế hoạch thực hiện 12 tuần.
+[2] Dự án Mộc. Kiến trúc ứng dụng, phạm vi giao dịch và cơ chế tích hợp. Tệp docs/ARCHITECTURE.md.
+[3] Dự án Mộc. Hợp đồng giao diện lập trình. Tệp docs/API.md, các mục Authentication, Profile and recommendations, Skin assessment, Orders, Exchanges and verified reviews, Parcel custody on original deliveries.
+[4] Dự án Mộc. Mã nguồn Java, thư mục backend/src/main/java/vn/moc. Các lớp RecommendationService, OrderFilters, OrderService, AuthFilter, PayrollCalculation và FinanceController.
+[5] Dự án Mộc. Lược đồ PostgreSQL trong backend/src/main/resources/db/migration. Các phiên bản V58 đến V64 về nhân sự, sự cố, tiền lương, thu hộ, quản lý cửa hàng và bàn giao kiện.
+[6] Dự án Mộc. Mã nguồn giao diện trong frontend/src/app và frontend/src/features. Các thành phần ProfileForm và SkinProductSuggestions.
+[7] Dự án Mộc. Bộ 400 ca kiểm thử nghiệp vụ tiếng Việt, tệp Moc-400-Testiny-Viet.csv.
+[8] Dự án Mộc. Báo cáo kiểm thử Maven Surefire lưu tại backend/target/surefire-reports và tài liệu docs/VERIFICATION.md. Bảng 4.5 tổng hợp các tệp văn bản tại thời điểm lập báo cáo.
+[9] Google for Developers. Recommendation systems overview. https://developers.google.com/machine-learning/recommendation/overview/types
+[10] PostgreSQL Global Development Group. PostgreSQL 16, mục 13.3, Explicit Locking. https://www.postgresql.org/docs/16/explicit-locking.html
+#PHỤ LỤC A. PHẠM VI KIỂM THỬ
+@GROUPS
+#PHỤ LỤC B. HƯỚNG DẪN MINH HỌA
+##B.1 Nhập dữ liệu sản phẩm
+Đăng nhập bằng tài khoản có quyền nhập danh mục. Tải mẫu nhập từ hệ thống và giữ nguyên tiêu đề cột. Chuẩn bị một dòng hợp lệ cùng một dòng có mã trùng để quan sát bước kiểm tra. Khi tên thành phần chứa dấu phẩy, giữ cả danh sách trong một trường CSV được bao bằng dấu nháy kép.
+Mở bản xem trước, so số dòng được đọc với số dòng nguồn và xác định dòng bị báo lỗi. Sửa SKU hoặc thông tin thiếu trước khi xuất bản. Tra lại sản phẩm ở danh mục khách hàng để kiểm tra tên, giá và hình ảnh. Khi có hàng thực nhập, ghi phiếu nhập để xác lập số lượng và thông tin lô.
+##B.2 Minh họa gợi ý
+Chọn hai sản phẩm cùng nhãn da và còn hàng, trong đó một sản phẩm có thành phần cần tránh. Lưu hồ sơ với ngân sách bằng giá sản phẩm dự kiến giữ lại. Đọc lý do gợi ý, giảm ngân sách một đồng rồi so sánh hai danh sách. Khi danh mục có nhiều hơn tám ứng viên, cần kiểm tra thứ tự ID trước khi kết luận một sản phẩm bị loại.
+##B.3 Minh họa giao dịch
+Dùng tài khoản khách hàng thử đặt một đơn COD. Ghi lại số lượng trước khi mua và mã đơn sau khi xác nhận. Chuyển sang quản trị để phân công người có ca phù hợp. Trong phiên giao hàng, nhận kiện và hoàn tất quy trình giao thử. Cuối cùng, đối chiếu số tiền khách trả với số tiền quản trị đã kiểm nhận. Chỉ sử dụng bằng chứng giả lập và che dữ liệu cá nhân khi trình chiếu.
+
+
+

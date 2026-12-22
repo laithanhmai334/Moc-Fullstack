@@ -16,6 +16,9 @@ import vn.moc.auth.AuthFilter;
 
 @Configuration
 public class SecurityConfig {
+  static final String SEPAY_IPN = "/api/payments/sepay/ipn";
+  static final String SEPAY_VA_WEBHOOK = "/api/payments/sepay/va-webhook";
+
   @Bean
   PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
@@ -29,7 +32,9 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain chain(HttpSecurity http, AuthFilter filter, @Value("${moc.cookie-secure}") boolean secure) throws Exception {
+  SecurityFilterChain chain(HttpSecurity http, AuthFilter filter,
+      @Value("${moc.cookie-secure}") boolean secure,
+      @Value("${springdoc.api-docs.enabled:true}") boolean apiDocsEnabled) throws Exception {
     var csrfCookies = new CookieCsrfTokenRepository();
     csrfCookies.setCookieCustomizer(cookie -> cookie.httpOnly(true).secure(secure).sameSite("Lax"));
     return http
@@ -43,29 +48,52 @@ public class SecurityConfig {
             c ->
                 c.csrfTokenRepository(csrfCookies)
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                    .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/payments/sepay/ipn"),
-                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/payments/sepay/va-webhook")))
+                    .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SEPAY_IPN),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SEPAY_VA_WEBHOOK)))
         .authorizeHttpRequests(
-            a ->
+            a -> {
+                if (apiDocsEnabled) {
+                  a.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                      "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config").permitAll();
+                }
                 a.requestMatchers(
                         "/api/auth/csrf",
                         "/api/auth/login",
                         "/api/auth/register",
+                        "/api/auth/password-reset",
+                        "/api/auth/password-reset/confirm",
                         "/api/health")
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/categories", "/api/skin-types", "/api/products", "/api/products/*", "/api/products/*/verified-reviews", "/api/product-images/*").permitAll()
                     .requestMatchers(HttpMethod.HEAD, "/api/categories", "/api/skin-types", "/api/products", "/api/products/*", "/api/products/*/verified-reviews", "/api/product-images/*").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/advertisements/current").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/payments/sepay/ipn", "/api/payments/sepay/va-webhook").permitAll()
+                    .requestMatchers(HttpMethod.POST, SEPAY_IPN, SEPAY_VA_WEBHOOK).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/payment-options", "/api/guest/orders", "/api/guest/orders/*",
-                        "/api/guest/orders/*/sepay-va", "/api/guest/orders/*/sepay/*").permitAll()
+                        "/api/guest/orders/*/notifications", "/api/guest/orders/*/sepay-va", "/api/guest/orders/*/sepay/*",
+                        "/api/guest/orders/*/faults", "/api/guest/orders/*/disputes", "/api/guest/orders/*/disputes/*/evidence/*").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/orders/quote", "/api/guest/orders",
-                        "/api/guest/orders/*/cancel", "/api/guest/orders/*/sepay").permitAll()
+                        "/api/guest/orders/*/cancel", "/api/guest/orders/*/sepay",
+                        "/api/guest/orders/*/faults/*/appeal", "/api/guest/orders/*/disputes", "/api/guest/orders/*/disputes/*/bank",
+                        "/api/guest/orders/notifications/*/read", "/api/guest/orders/*/notifications/*/read",
+                        "/api/guest/orders/notifications/read-all", "/api/guest/orders/*/notifications/read-all").permitAll()
+                   .requestMatchers("/api/staff/me/payroll/**").hasAnyRole("SHIPPER","EMPLOYEE")
+                   .requestMatchers("/api/staff/**").hasAnyRole("PENDING_STAFF","SHIPPER","EMPLOYEE")
+                   .requestMatchers("/api/admin/staff/**","/api/admin/finance/**","/api/admin/promotions/**",
+                        "/api/admin/purchases/**","/api/admin/partners/**").hasRole("ADMIN")
+                   .requestMatchers("/api/notifications/**","/api/orders/*/delivery","/api/orders/*/delivery/photo")
+                       .hasAnyRole("CUSTOMER","ADMIN","EMPLOYEE","SHIPPER")
                    .requestMatchers("/api/shipper/**").hasRole("SHIPPER")
-                   .requestMatchers("/api/admin/**")
-                    .hasRole("ADMIN")
+                   .requestMatchers("/api/admin/cod-limits/**", "/api/admin/shipper-payroll/**", "/api/admin/employees/**",
+                        "/api/admin/orders/*/disputes/*/decision", "/api/admin/orders/*/disputes/*/refund",
+                        "/api/admin/orders/*/cancel", "/api/admin/orders/*/confirm-payment",
+                        "/api/admin/orders/*/cod-handover/**", "/api/admin/orders/*/sepay-va/external-refund",
+                        "/api/admin/orders/*/sepay-va/reconcile",
+                        "/api/admin/delivery/users/*/shipper").hasRole("ADMIN")
+                   .requestMatchers(HttpMethod.PATCH, "/api/admin/exchanges/*").hasRole("ADMIN")
+                   .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "EMPLOYEE")
                     .anyRequest()
-                    .authenticated())
+                    .authenticated();
+            })
         .exceptionHandling(
             e ->
                 e.authenticationEntryPoint(

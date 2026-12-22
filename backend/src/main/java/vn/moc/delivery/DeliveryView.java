@@ -12,13 +12,13 @@ public record DeliveryView(
     boolean hasPhoto, List<Event> events,
     java.time.LocalDate etaFrom, java.time.LocalDate promisedDate, java.time.LocalDate revisedEta,
     DeliveryService.FailureKind failureKind, java.time.LocalDate redeliveryDate,
-    List<OrderView.Item> items) {
+    List<OrderView.Item> items, CodHandoverService.Status codHandoverStatus, String custody, long parcelRevision, OffsetDateTime dueAt, int alertStage, boolean explained, boolean released, boolean accepted) {
   public record Event(String action, String note, OffsetDateTime createdAt) {}
 
   DeliveryView withItems(List<OrderView.Item> items) {
     return new DeliveryView(orderId, orderStatus, recipient, phone, address, total, paymentMethod,
         paymentStatus, shipperId, shipperName, status, assignedAt, startedAt, completedAt,
         failureReason, note, codCollected, hasPhoto, events, etaFrom, promisedDate, revisedEta,
-        failureKind, redeliveryDate, items);
+        failureKind, redeliveryDate, items, codHandoverStatus, custody, parcelRevision, dueAt, alertStage, explained, released, accepted);
   }
 }

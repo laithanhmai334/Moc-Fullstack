@@ -2,9 +2,12 @@ import Link from "next/link";
 import {
   dmcaStatusUrl,
   storefrontPhone,
+  zaloSupport,
   storefrontSocials,
 } from "@/lib/storefront-contact";
 import styles from "./footer.module.css";
+import { BrandLogo } from "./BrandLogo";
+import { FooterProfileLink } from "./FooterProfileLink";
 
 export function Footer() {
   return (
@@ -12,13 +15,7 @@ export function Footer() {
       <div className={styles.inner}>
         <div className={styles.directory}>
           <div className={styles.brand}>
-            <Link
-              className={styles.wordmark}
-              href="/"
-              aria-label="Mộc – Trang chủ"
-            >
-              mộc<span>SKIN &amp; SOUL</span>
-            </Link>
+            <BrandLogo large />
             <p>
               Khám phá sản phẩm theo loại da và tìm chu trình chăm sóc phù hợp
               với thói quen hằng ngày của bạn.
@@ -46,9 +43,8 @@ export function Footer() {
               <li>
                 <Link href="/orders">Xem đơn hàng</Link>
               </li>
-              <li>
-                <Link href="/profile">Hồ sơ chăm sóc da</Link>
-              </li>
+              <FooterProfileLink />
+              {zaloSupport && <li><a href={zaloSupport}>Chăm sóc khách hàng qua Zalo</a></li>}
             </ul>
             <p>Để yêu cầu đổi hàng, mở chi tiết đơn đã giao trong tài khoản.</p>
           </nav>

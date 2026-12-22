@@ -2,6 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ApiError, api, json, message } from "@/lib/api";
+import { DashboardTable } from "@/components/layout/DashboardTable";
+
+import { useLocalTableFilter, usePagedTableFilter } from "./TableFilter";
+import type { FilterField } from "./table-filter";
 
 import { DraftEditForm, type DraftPatch } from "./DraftEditForm";
 
@@ -39,6 +43,31 @@ type Draft = {
 };
 type DraftPage = { items: Draft[]; total: number; page: number; size: number };
 
+const draftPath = "/admin/catalog-imports/items";
+const draftPageSize = 20;
+const previewFields: FilterField<PreviewRow>[] = [
+  ["Số dòng", "number", row => row.line],
+  ["Sản phẩm", "text", row => row.name],
+  ["Kết quả", "choice", row => row.valid, { true: "Hợp lệ", false: "Lỗi" }],
+  ["Lỗi", "text", row => row.errors],
+  ["Cảnh báo", "text", row => row.warnings],
+];
+const draftFields: FilterField<Draft>[] = [
+  ["ID", "number", row => row.id],
+  ["Thương hiệu", "text", row => row.payload.brand],
+  ["Tên sản phẩm", "text", row => row.payload.name],
+  ["Nhóm nguồn", "text", row => row.payload.category_source],
+  ["Trạng thái", "text", row => row.status],
+];
+
+async function loadDraftFilterPage(path: string, page: number, _cursor: string | undefined, signal: AbortSignal) {
+  const result = await api<DraftPage>(`${path}?page=${page}&size=100`, { signal });
+  return {
+    rows: result.items,
+    next: (page + 1) * result.size < result.total ? String(page + 1) : undefined,
+  };
+}
+
 export function CatalogImportPanel({
   onPublished,
 }: { onPublished?: () => void } = {}) {
@@ -64,8 +93,13 @@ export function CatalogImportPanel({
   const [error, setError] = useState("");
 
   const locked = busy || draftUploading;
+  const [draftRevision, setDraftRevision] = useState(0);
+  const draftFilter = usePagedTableFilter("bản nháp", draftFields, draftPath, loadDraftFilterPage, draftRevision, draftPageSize);
+  const draftRows = draftFilter.active ? draftFilter.rows : drafts?.items;
+  const previewFilter = useLocalTableFilter("xem trước dữ liệu nhập", previewFields, preview?.rows);
 
   async function loadDrafts(targetPage: number) {
+    setDraftRevision(value => value + 1);
     const result = await api<DraftPage>(
       `/admin/catalog-imports/items?page=${targetPage}&size=20`,
     );
@@ -140,7 +174,10 @@ export function CatalogImportPanel({
       );
       setReceipt(result);
       if (page === 0) await loadDrafts(0);
-      else setPage(0);
+      else {
+        setPage(0);
+        setDraftRevision(value => value + 1);
+      }
     } catch (err) {
       setError(message(err));
     } finally {
@@ -159,6 +196,14 @@ export function CatalogImportPanel({
 
   async function selectAllDrafts() {
     if (operation.current || locked) return;
+    if (draftFilter.filtering) {
+      const matches = draftFilter.matchingRows;
+      if (!matches) return;
+      const ids = new Set(matches.filter(draft => draft.status === "DRAFT").map(draft => draft.id));
+      setSelected(ids);
+      setNotice(`Đã chọn ${ids.size} bản nháp phù hợp bộ lọc.`);
+      return;
+    }
     operation.current = true;
     setBusy(true);
     setError("");
@@ -283,11 +328,7 @@ export function CatalogImportPanel({
     <section style={{ marginTop: 40 }}>
       <span className="eyebrow">CATALOG IMPORT</span>
       <h2>Nhập dữ liệu sản phẩm bản nháp</h2>
-      <p>
-        Dùng CSV theo mẫu hoặc JSONL đã chuẩn hóa. Lưu bản nháp chưa tạo sản
-        phẩm bán hàng. Với CSV, số dòng là số bản ghi tính cả hàng tiêu đề,
-        không phải số dòng vật lý khi ô có xuống dòng.
-      </p>
+      <p>Ảnh là tùy chọn khi nhập CSV. Sau khi tạo sản phẩm, chọn <strong>Sửa</strong> trong danh sách sản phẩm để tải ảnh lên.</p>
       <div className="csv-downloads">
         <a
           href="/templates/products.template.csv"
@@ -356,18 +397,9 @@ export function CatalogImportPanel({
             Xác nhận trước {new Date(preview.expiresAt).toLocaleString("vi-VN")}
             .
           </p>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Dòng</th>
-                  <th>Sản phẩm</th>
-                  <th>Kết quả</th>
-                  <th>Lưu ý</th>
-                </tr>
-              </thead>
-              <tbody>
-                {preview.rows.map((row) => (
+          {previewFilter.control}
+          <DashboardTable label="Xem trước dữ liệu nhập" columns={["Dòng", "Sản phẩm", "Kết quả", "Lưu ý"]} wide>
+                {previewFilter.rows?.map((row) => (
                   <tr key={row.line}>
                     <td>{row.line}</td>
                     <td>{row.name || "Không đọc được tên"}</td>
@@ -384,9 +416,7 @@ export function CatalogImportPanel({
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </DashboardTable>
           {preview.invalidRows > 0 && (
             <p role="alert">
               File bị từ chối. Sửa tất cả dòng lỗi rồi tải lại; chưa lưu dữ
@@ -421,10 +451,11 @@ export function CatalogImportPanel({
         <button
           type="button"
           className="chip"
-          disabled={locked || !drafts?.total}
+          disabled={locked || (draftFilter.filtering
+            ? !draftFilter.matchingRows?.some(row => row.status === "DRAFT") : !drafts?.total)}
           onClick={selectAllDrafts}
         >
-          Chọn tất cả bản nháp
+          {draftFilter.filtering ? "Chọn tất cả bản nháp phù hợp" : "Chọn tất cả bản nháp"}
         </button>
         <button
           type="button"
@@ -446,8 +477,8 @@ export function CatalogImportPanel({
         </button>
       </div>
       <p className="muted">
-        Chọn tất cả áp dụng trên mọi trang, chỉ gồm trạng thái DRAFT. Các bản
-        tạo thành công được bỏ chọn; bản lỗi giữ lại để sửa và thử lại.
+        Chọn tất cả áp dụng trên mọi trang trong phạm vi bộ lọc hiện tại và chỉ gồm trạng thái DRAFT.
+        Các bản tạo thành công được bỏ chọn; bản lỗi giữ lại để sửa và thử lại.
       </p>
       {progress && (
         <p role="status">
@@ -475,25 +506,13 @@ export function CatalogImportPanel({
         />{" "}
         Hiển thị sản phẩm ở cửa hàng sau khi tạo
       </label>
-      {!drafts ? (
-        <p>Đang tải danh sách…</p>
+      {draftFilter.control}
+      {!draftRows ? (
+        !draftFilter.active && <p>Đang tải danh sách…</p>
       ) : (
         <>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Chọn</th>
-                  <th>ID</th>
-                  <th>Thương hiệu</th>
-                  <th>Tên</th>
-                  <th>Nhóm nguồn</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {drafts.items.map((draft) => (
+          <DashboardTable label="Danh sách bản nháp" columns={["Chọn", "ID", "Thương hiệu", "Tên", "Nhóm nguồn", "Trạng thái", "Thao tác"]} wide>
+                {draftRows.map((draft) => (
                   <Fragment key={draft.id}>
                     <tr>
                       <td>
@@ -556,11 +575,9 @@ export function CatalogImportPanel({
                     )}
                   </Fragment>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          {!drafts.total && <p>Chưa có bản nháp.</p>}
-          <div className="pagination">
+          </DashboardTable>
+          {!draftFilter.active && !drafts?.total && <p>Chưa có bản nháp.</p>}
+          {draftFilter.active ? draftFilter.pager : drafts && <div className="pagination">
             <button
               type="button"
               className="chip"
@@ -580,7 +597,7 @@ export function CatalogImportPanel({
             >
               Sau →
             </button>
-          </div>
+          </div>}
         </>
       )}
     </section>

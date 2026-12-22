@@ -18,9 +18,9 @@ public class CsvPreviewParser {
  private final CatalogOptions options;
  public CsvPreviewParser(ObjectMapper mapper,DraftPayloadValidator validator,ProductDescription descriptions,CatalogOptions options){this.mapper=mapper;this.validator=validator;this.descriptions=descriptions;this.options=options;}
  private static final Map<String,String> ALIASES=Map.of("categoryid","category_id","price","price_vnd","needs","needs_text","imageurl","image_url","descriptionformat","description_format");
- private static final Set<String> REQUIRED=Set.of("sku","name","description","skins","ingredients","image_url");
+ private static final Set<String> REQUIRED=Set.of("sku","name","description","skins","ingredients");
  private static final Set<String> OPTIONAL=Set.of("category_id","category_name","description_format","brand","stock","needs_text","bottle",
-     "price_vnd","list_price_vnd","cost_price_vnd","discount_percent");
+     "price_vnd","list_price_vnd","cost_price_vnd","discount_percent","image_url");
  public List<PreviewRow> parse(byte[] bytes){
   if(bytes.length==0||bytes.length>JsonlPreviewParser.MAX_BYTES)throw ApiException.bad("File phải có dữ liệu và tối đa 10 MiB");
   String text;
@@ -78,11 +78,11 @@ public class CsvPreviewParser {
      var description=descriptions.normalize(p.path("description").asText(),p.path("description_format").asText("plain"));
      p.put("description",description.text());p.put("description_format",description.format());
     }catch(ApiException ex){errors.add(ex.getMessage());}
+    p.put("source",ImportModels.CSV_SOURCE);
     errors.addAll(validator.errors(p));
     if(p.path("brand").asText().length()>150)errors.add("brand tối đa 150 ký tự");
-    p.put("source","admin:csv");p.put("source_key","csv:"+sha(sku));
+    p.put("source_key","csv:"+sha(sku));
     p.put("active",false);p.put("review_status","DRAFT");p.put("category_source",p.path("category_name").asText());
-    warnings.add("Ảnh phải có sẵn tại image_url; CSV không tải file ảnh. Sản phẩm chỉ được tạo sau bước Tạo sản phẩm.");
     rows.add(new PreviewRow((int)row.getRecordNumber()+1,p.path("name").asText(),errors.isEmpty(),List.copyOf(errors),List.copyOf(warnings),p));
    }
   }catch(IOException|UncheckedIOException|IllegalArgumentException ex){throw ApiException.bad("CSV không hợp lệ: kiểm tra header, dấu ngoặc kép và bản ghi gần #"+(rows.size()+2));}

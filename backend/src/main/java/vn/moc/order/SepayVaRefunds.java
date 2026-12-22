@@ -23,6 +23,7 @@ public class SepayVaRefunds {
         INSERT INTO sepay_va_refund(transaction_id,order_id,amount,idempotency_key,status,next_check)
         SELECT transaction_id,order_id,amount,'moc-delivery-refund-' || transaction_id,'NEW',CURRENT_TIMESTAMP
         FROM sepay_va_receipt WHERE order_id=?
+          AND NOT EXISTS (SELECT 1 FROM sepay_external_refund e WHERE e.order_id=sepay_va_receipt.order_id)
         ON CONFLICT (transaction_id) DO NOTHING
         """, orderId);
   }

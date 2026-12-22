@@ -15,7 +15,7 @@ public class SepayVaWorker {
  private static final String WORK = """
      ((v.remote_id IS NULL AND EXISTS(SELECT 1 FROM shop_order o
          WHERE o.id=v.order_id AND o.status<>'CANCELLED'))
-       OR EXISTS(SELECT 1 FROM sepay_va_webhook w
+       OR v.manual_check_pending OR EXISTS(SELECT 1 FROM sepay_va_webhook w
          WHERE w.order_id=v.order_id AND w.processed_at IS NULL AND w.attempts<10))
      """;
  private final SepayVaConfig cfg;
@@ -35,34 +35,62 @@ public class SepayVaWorker {
   var ids = store.db.queryForList("SELECT v.order_id FROM sepay_va_order v WHERE v.next_check<=CURRENT_TIMESTAMP AND "
       + WORK + " ORDER BY v.next_check,v.order_id LIMIT 20", Long.class);
   for (long id : ids) {
-   String lease = UUID.randomUUID().toString();
-   if (store.db.update("""
-       UPDATE sepay_va_order v SET lease_token=?,next_check=CURRENT_TIMESTAMP+INTERVAL '5 minutes'
-       WHERE v.order_id=? AND v.next_check<=CURRENT_TIMESTAMP AND
-       """ + WORK, lease, id) == 0) continue;
-   boolean success = false;
    try {
-    process(id);
-    success = true;
-   } catch (RuntimeException error) {
-    store.db.update("UPDATE sepay_va_order SET last_error=? WHERE order_id=? AND lease_token=?",
-        error instanceof SepayVaApi.Failure failure ? "SePay HTTP " + failure.status
-            : "Chưa xác minh được giao dịch SePay", id, lease);
-   } finally {
-    store.db.update("""
-        UPDATE sepay_va_order SET next_check=CURRENT_TIMESTAMP + (? * INTERVAL '1 second'),lease_token=NULL
-        WHERE order_id=? AND lease_token=?
-        """, success ? 3 : 30, id, lease);
+    runOne(id);
+   } catch (RuntimeException failure) {
+    org.slf4j.LoggerFactory.getLogger(SepayVaWorker.class)
+        .warn("SePay job interrupted for order {} ({})", id, failure.getClass().getSimpleName());
    }
   }
  }
 
+ private void runOne(long id) {
+   String lease = UUID.randomUUID().toString();
+   if (store.db.update("""
+       UPDATE sepay_va_order v SET lease_token=?,next_check=CURRENT_TIMESTAMP+INTERVAL '5 minutes'
+       WHERE v.order_id=? AND v.next_check<=CURRENT_TIMESTAMP AND
+       """ + WORK, lease, id) == 0) return;
+   String errorMessage = null;
+   try {
+    process(id);
+   } catch (RuntimeException error) {
+    errorMessage = error instanceof SepayVaApi.Failure failure ? "SePay HTTP " + failure.status
+        : "Chưa xác minh được giao dịch SePay";
+   }
+   // Commit retry state and lease release together. An interrupted update leaves an expiring lease.
+   boolean failed = errorMessage != null;
+   store.db.update("""
+       UPDATE sepay_va_order SET lease_token=NULL,
+         last_error=COALESCE(?,last_error),
+         manual_check_pending=manual_check_pending AND ? AND manual_failures<4,
+         manual_failures=CASE WHEN manual_check_pending AND ? THEN manual_failures+1 ELSE 0 END,
+         next_check=CURRENT_TIMESTAMP + CASE
+           WHEN NOT ? THEN INTERVAL '3 seconds'
+           WHEN manual_check_pending THEN INTERVAL '30 seconds' * power(2,LEAST(manual_failures,4))
+           ELSE INTERVAL '30 seconds' END
+       WHERE order_id=? AND lease_token=?
+       """, errorMessage, failed, failed, failed, id, lease);
+ }
+
  private void process(long id) {
   var events = store.db.query("""
-      UPDATE sepay_va_webhook SET attempts=attempts+1
+      SELECT transaction_id,amount,reference,transaction_date FROM sepay_va_webhook
       WHERE order_id=? AND processed_at IS NULL AND attempts<10
-      RETURNING transaction_id,amount,reference,transaction_date
+      ORDER BY transaction_id
       """, (rs, n) -> new Event(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4)), id);
+  try {
+   processEvents(id, events);
+  } catch (RuntimeException failure) {
+   // A process crash before verification must not consume the last attempt.
+   for (var event : events) store.db.update("""
+       UPDATE sepay_va_webhook SET attempts=attempts+1
+       WHERE transaction_id=? AND processed_at IS NULL AND attempts<10
+       """, event.id());
+   throw failure;
+  }
+ }
+
+ private void processEvents(long id, List<Event> events) {
   var row = store.row(id);
   if (row.get("remote_id") == null) {
    provision(id, row);
@@ -72,12 +100,13 @@ public class SepayVaWorker {
    if (!events.isEmpty()) throw new IllegalStateException("Awaiting VA identity");
    return;
   }
-  boolean allVerified = events.isEmpty() || reconcile(id, row, events);
+  boolean manualCheck = Boolean.TRUE.equals(row.get("manual_check_pending"));
+  boolean allVerified = (events.isEmpty() && !manualCheck) || reconcile(id, row, events);
   if (!allVerified) throw new IllegalStateException("Awaiting matching webhook receipt");
   if (store.db.queryForObject("""
       SELECT COUNT(*) FROM sepay_va_webhook WHERE order_id=? AND processed_at IS NULL AND attempts>=10
       """, Integer.class, id) == 0) {
-   store.db.update("UPDATE sepay_va_order SET last_error=NULL WHERE order_id=?", id);
+   store.db.update("UPDATE sepay_va_order SET last_error=NULL WHERE order_id=? AND paid_amount<=amount", id);
   }
  }
 
@@ -128,7 +157,7 @@ public class SepayVaWorker {
   for(var n:detail.path("va"))if(r.get("va_number").equals(n.path("va_number").asText()))sameVa=true;
   if(!sameVa)throw new IllegalStateException("VA account mismatch");
   long paid=SepayVaApi.amount(detail,"paid_amount");String status=detail.path("status").asText();
-  if(!Set.of("Pending","Paid","Partially","Cancelled").contains(status)||paid<0||paid>amount||(paid==amount&&!"Paid".equals(status)))throw new IllegalStateException("Invalid VA state");
+  if(!Set.of("Pending","Paid","Partially","Cancelled").contains(status)||paid<0||(paid>=amount&&!"Paid".equals(status)))throw new IllegalStateException("Invalid VA state");
   List<Map<String,Object>> receipts=new ArrayList<>();long sum=0;
   var matched = new HashSet<Long>();
   if(paid>0){

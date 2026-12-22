@@ -27,11 +27,20 @@ public class ExchangeController {
     }
   }
   public record Request(@NotNull UUID requestKey, @NotBlank @Size(max=1000) String reason,
-      @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items, @NotNull @Valid OrderContact contact) {}
-  public record Decision(@Pattern(regexp="APPROVED|REJECTED|COMPLETED|PICKED_UP|INSPECTED") @NotNull String status,
-      @Size(max=1000) String note) {}
+      @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items, @NotNull @Valid OrderContact contact,
+      @Positive Long combinedReplacementProductId) {}
+  public record Decision(@Pattern(regexp="APPROVED|REJECTED|COMPLETED|PICKED_UP|INSPECTED|RETURNED_TO_CUSTOMER") @NotNull String status,
+      @Size(max=1000) String note, boolean replacementInStore) {}
   public record PickupAssignment(@Positive long shipperId, LocalDate pickupDate) {}
   public record ReplacementAssignment(@Positive long shipperId, LocalDate date, @Size(max=500) String reason) {}
+  public record HandoffFailure(@NotBlank @Size(max=500) String reason) {}
+
+  @PostMapping("/api/shipper/{stage:exchange-pickups|exchange-deliveries}/{id}/failed")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void failHandoff(@PathVariable String stage, @PathVariable long id, @AuthenticationPrincipal CurrentUser user,
+      @Valid @RequestBody HandoffFailure input) {
+    exchanges.reportHandoffFailure(id, user.id(), "exchange-deliveries".equals(stage), input.reason());
+  }
 
   @GetMapping("/api/orders/{orderId}/exchanges")
   ExchangeService.State customer(@PathVariable long orderId, @AuthenticationPrincipal CurrentUser user) {
@@ -65,7 +74,13 @@ public class ExchangeController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void transition(@PathVariable long id, @AuthenticationPrincipal CurrentUser user,
       @Valid @RequestBody Decision decision) {
-    exchanges.transition(id, user.id(), decision.status(), decision.note());
+    exchanges.transition(id, user.id(), decision.status(), decision.note(), decision.replacementInStore());
+  }
+
+  @GetMapping("/api/admin/exchanges/{id}/{task:pickup|replacement-delivery}/candidates")
+  vn.moc.delivery.ShipperAvailability.Options candidates(@PathVariable long id,@PathVariable String task,
+      @RequestParam(required=false) LocalDate date,@RequestParam(defaultValue="") String q) {
+    return exchanges.candidates(id,task,date,q);
   }
 
   @PutMapping("/api/admin/exchanges/{id}/pickup")
@@ -76,8 +91,22 @@ public class ExchangeController {
 
   @GetMapping("/api/shipper/exchange-pickups")
   List<ExchangeService.Pickup> pickups(@AuthenticationPrincipal CurrentUser user,
-      @RequestParam(defaultValue="0") int page) {
-    return exchanges.pickups(user.id(), page);
+      @RequestParam(defaultValue="0") int page, @RequestParam(required=false) Long exchangeId,
+      @RequestParam(defaultValue="false") boolean completed,
+      @RequestParam(defaultValue="false") boolean includeCompleted) {
+    return exchanges.pickups(user.id(), page, exchangeId, completed, includeCompleted);
+  }
+
+  @GetMapping("/api/shipper/exchanges/{id}")
+  ExchangeService.ShipperExchange shipperDetail(@PathVariable long id, @AuthenticationPrincipal CurrentUser user,
+      @RequestParam(required=false) @Pattern(regexp="pickup|delivery") String task) {
+    return exchanges.shipperDetail(id, user.id(), task);
+  }
+
+  @GetMapping("/api/shipper/exchanges/{id}/order")
+  ExchangeService.ShipperOriginalOrder shipperOriginalOrder(@PathVariable long id,
+      @AuthenticationPrincipal CurrentUser user) {
+    return exchanges.shipperOriginalOrder(id, user.id());
   }
 
   @PostMapping(value="/api/shipper/exchange-pickups/{id}/complete", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -94,8 +123,9 @@ public class ExchangeController {
 
   @GetMapping("/api/shipper/exchange-deliveries")
   List<ExchangeService.ReplacementDelivery> replacementDeliveries(@AuthenticationPrincipal CurrentUser user,
-      @RequestParam(defaultValue="0") int page) {
-    return exchanges.replacementDeliveries(user.id(), page);
+      @RequestParam(defaultValue="0") int page, @RequestParam(required=false) Long exchangeId,
+      @RequestParam(defaultValue="false") boolean includeCompleted) {
+    return exchanges.replacementDeliveries(user.id(), page, exchangeId, includeCompleted);
   }
 
   @PostMapping(value="/api/shipper/exchange-deliveries/{id}/complete", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -9,7 +9,7 @@ import { OrderItemImage } from "@/features/orders/OrderItems";
 import { ShippingLabelDownload } from "@/features/delivery/ShippingLabelDownload";
 import { productImages } from "@/components/catalog/productImages";
 import { api, message, money } from "@/lib/api";
-import type { Exchange, ExchangeContact, ExchangeState, ExchangeStatus, Product, ProductPage } from "@/types";
+import type { Exchange, ExchangeContact, ExchangeRequest, ExchangeRequestItem, ExchangeState, ExchangeStatus, Product, ProductPage } from "@/types";
 
 export const exchangeLabels: Record<ExchangeStatus, string> = {
   REQUESTED: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Đã từ chối", COMPLETED: "Đã đổi hàng", CANCELLED: "Đã hủy",
@@ -62,6 +62,10 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState<Record<string, string>>({});
   const [replacement, setReplacement] = useState<Record<string, number[]>>({});
+  const [combine, setCombine] = useState(false);
+  const [firstReturn, setFirstReturn] = useState("");
+  const [secondReturn, setSecondReturn] = useState("");
+  const [combinedProductId, setCombinedProductId] = useState<number>();
   const [catalogImages, setCatalogImages] = useState<Record<number, Pick<Product, "sku" | "imageUrl">>>({});
   const [reason, setReason] = useState("");
   const [contact, setContact] = useState(emptyContact);
@@ -146,16 +150,43 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
     };
   });
 
-  const selection = items.filter(item => item.count > 0).map(item => ({
+  const individualSelection = items.filter(item => item.count > 0).map(item => ({
     productId: item.productId,
     sourceExchangeId: item.sourceExchangeId ?? undefined,
     quantity: item.count,
     replacementProductId: item.selectedIds[0],
     secondReplacementProductId: item.selectedIds[1],
   }));
-  const missingReplacement = items.some(item => item.count > 0 && item.options &&
+  const missingIndividualReplacement = items.some(item => item.count > 0 && item.options &&
     (!item.selected.length || item.selected.length !== item.selectedIds.length ||
       item.selectedPrice > (item.unitPrice ?? 0) || item.selected.some(product => product.stock < item.count)));
+
+  const pricedItems = items.filter(item => item.unitPrice != null);
+  const eligibleUnitCount = pricedItems.reduce((total, item) => total + item.quantity, 0);
+  const canCombine = !!replacements && eligibleUnitCount >= 2;
+  const combining = combine && canCombine;
+  const automaticReturns = combining && (pricedItems.length === 1 || eligibleUnitCount === 2);
+  const firstItem = automaticReturns ? pricedItems[0] : pricedItems.find(item => item.itemKey === firstReturn);
+  const secondChoices = pricedItems.filter(item => item !== firstItem || item.quantity >= 2);
+  const secondItem = automaticReturns ? secondChoices[0] : secondChoices.find(item => item.itemKey === secondReturn);
+  const combinedSelection: ExchangeRequestItem[] = [];
+  if (firstItem && secondItem) {
+    for (const item of (firstItem === secondItem ? [firstItem] : [firstItem, secondItem])) {
+      combinedSelection.push({
+        productId: item.productId,
+        sourceExchangeId: item.sourceExchangeId ?? undefined,
+        quantity: firstItem === secondItem ? 2 : 1,
+      });
+    }
+  }
+  const combinedBudget = (firstItem?.unitPrice ?? 0) + (secondItem?.unitPrice ?? 0);
+  const combinedOptions = combinedSelection.length
+    ? replacements?.filter(product => product.stock > 0 && product.price <= combinedBudget) ?? []
+    : [];
+  const selection = combining ? combinedSelection : individualSelection;
+  const missingReplacement = combining
+    ? !combinedOptions.some(product => product.id === combinedProductId)
+    : missingIndividualReplacement;
 
   function updateContact(field: keyof ExchangeContact, value: string) {
     setContact(current => ({ ...current, [field]: value }));
@@ -196,7 +227,12 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
       setError("Cần một video tối đa 20 MB. Tối đa 3 ảnh, mỗi ảnh tối đa 3 MB.");
       return;
     }
-    const input = { items: selection, reason: reason.trim(), contact: contactDetails };
+    const input: ExchangeRequest = {
+      items: selection,
+      combinedReplacementProductId: combining ? combinedProductId : undefined,
+      reason: reason.trim(),
+      contact: contactDetails,
+    };
     const fingerprint = JSON.stringify(input);
     if (key.current?.selection !== fingerprint) key.current = { selection: fingerprint, id: crypto.randomUUID() };
     const body = new FormData();
@@ -214,6 +250,10 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
       setContactStatus("");
       setQuantity({});
       setReplacement({});
+      setCombine(false);
+      setFirstReturn("");
+      setSecondReturn("");
+      setCombinedProductId(undefined);
       key.current = null;
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
@@ -287,6 +327,8 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
             <div className="exchange-rejection-note" role="status">
               <strong>Lý do từ chối yêu cầu #{request.id}</strong>
               <p>{request.decisionNote}</p>
+              {request.rejectedReturnStatus === "AWAITING_RETURN_TO_CUSTOMER" && <p>Mộc đang xử lý trả lại hàng gốc.</p>}
+              {request.rejectedReturnStatus === "RETURNED_TO_CUSTOMER" && <p>Mộc đã ghi nhận khách nhận lại hàng gốc.</p>}
             </div>
           )}
         </Fragment>
@@ -313,7 +355,74 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
             <label>Địa chỉ<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={500} value={contact.address}
               onChange={event => updateContact("address", event.target.value)} /></label>
           </fieldset>
-          <div className="exchange-choices">
+          {canCombine && (
+            <label>Cách đổi hàng
+              <select value={combining ? "combined" : "individual"} disabled={busy}
+                onChange={event => setCombine(event.target.value === "combined")}>
+                <option value="individual">Đổi theo từng sản phẩm</option>
+                <option value="combined">Gộp 2 sản phẩm để đổi 1 sản phẩm</option>
+              </select>
+            </label>
+          )}
+          {combining ? (
+            <div className="exchange-choices">
+              {automaticReturns && firstItem && secondItem ? (
+                <p><strong>Hàng trả lại</strong> · {firstItem === secondItem
+                  ? `2 × ${firstItem.productName}`
+                  : `${firstItem.productName} + ${secondItem.productName}`}</p>
+              ) : <fieldset className="exchange-product-picker" disabled={busy}>
+                <legend>Chọn 2 sản phẩm trả lại</legend>
+                <label>Sản phẩm trả thứ nhất
+                  <select required value={firstItem?.itemKey ?? ""} onChange={event => {
+                    setFirstReturn(event.target.value);
+                    setSecondReturn("");
+                    setCombinedProductId(undefined);
+                  }}>
+                    <option value="">Chọn sản phẩm</option>
+                    {pricedItems.map(item => (
+                      <option key={item.itemKey} value={item.itemKey}>
+                        {item.productName} · {money(item.unitPrice ?? 0)}
+                        {hasReplacementDelivery && (item.sourceExchangeId ? ` · Yêu cầu #${item.sourceExchangeId}` : " · Đơn gốc")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>Sản phẩm trả thứ hai
+                  <select required disabled={!firstItem} value={secondItem?.itemKey ?? ""} onChange={event => {
+                    setSecondReturn(event.target.value);
+                    setCombinedProductId(undefined);
+                  }}>
+                    <option value="">Chọn sản phẩm</option>
+                    {secondChoices.map(item => (
+                      <option key={item.itemKey} value={item.itemKey}>
+                        {item.productName} · {money(item.unitPrice ?? 0)}
+                        {hasReplacementDelivery && (item.sourceExchangeId ? ` · Yêu cầu #${item.sourceExchangeId}` : " · Đơn gốc")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>}
+              {!!combinedSelection.length && (
+                <div className="exchange-choice">
+                  <fieldset className="exchange-product-picker" disabled={busy}>
+                    <legend>Sản phẩm thay thế</legend>
+                    <p role="status">Giá tối đa khi đổi gộp <strong>{money(combinedBudget)}</strong></p>
+                    {!combinedOptions.length && <p>Hiện chưa có sản phẩm thay thế trong mức giá này.</p>}
+                    <div className="exchange-product-list">
+                      {combinedOptions.map(product => (
+                        <label key={product.id} className="exchange-product-option">
+                          <input type="radio" name="combinedReplacement" checked={combinedProductId === product.id}
+                            onChange={() => setCombinedProductId(product.id)} />
+                          <OrderItemImage item={catalogImages[product.id] ?? product} />
+                          <span><strong>{product.name}</strong><small>{money(product.price)}</small></span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+              )}
+            </div>
+          ) : <div className="exchange-choices">
             {items.map(item => (
               <div className="exchange-choice" key={item.itemKey}>
                 {hasReplacementDelivery && item.exchangeDeadline && (
@@ -363,8 +472,13 @@ export function ExchangePanel({ orderId, onRefresh }: { orderId: number; onRefre
                 )}
               </div>
             ))}
-          </div>
-          <label>Lý do đổi hàng<textarea required maxLength={1000} value={reason} disabled={busy} onChange={event => setReason(event.target.value)} /></label>
+          </div>}
+          <label>
+            <span>
+              Lý do đổi hàng <span className="exchange-required-mark" aria-hidden="true">*</span>
+            </span>
+            <textarea required maxLength={1000} value={reason} disabled={busy} onChange={event => setReason(event.target.value)} />
+          </label>
           <label>Video mở hộp<input name="video" type="file" accept=".mp4,.webm" required disabled={busy}
             aria-describedby={"exchange-guide-" + orderId} /></label>
           <p id={"exchange-guide-" + orderId}>Quay liền mạch từ lúc kiện hàng còn nguyên niêm phong đến khi mở hộp. MP4 hoặc WebM, tối đa 20 MB.</p>

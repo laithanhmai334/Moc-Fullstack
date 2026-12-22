@@ -53,7 +53,17 @@ public class SepayService {
   if (attempt.orderId() != id) throw ApiException.missing();
   return new Status(order, attempt.review());
  }
- public void assertNoReview(long id){if(vaStore!=null&&db.queryForObject("SELECT COUNT(*) FROM sepay_va_order WHERE order_id=? AND (last_error IS NOT NULL OR paid_amount<>amount OR refunded_amount>0)",Integer.class,id)>0)throw ApiException.bad("VA cần đối soát trước khi xử lý đơn");if(db.queryForObject("SELECT COUNT(*) FROM sepay_attempt WHERE order_id=? AND requires_review=TRUE",Integer.class,id)>0)throw ApiException.bad("Giao dịch SePay cần đối soát trước khi giao hàng");}
+ public void assertNoReview(long id) {
+  if (vaStore != null && db.queryForObject("""
+      SELECT COUNT(*) FROM sepay_va_order v JOIN order_payment p USING(order_id)
+      WHERE v.order_id=? AND (v.last_error IS NOT NULL OR
+        (v.paid_amount-v.refunded_amount<>v.amount AND NOT
+          (v.paid_amount=0 AND v.refunded_amount=0 AND p.status='PAID'
+           AND p.method='SEPAY' AND p.confirmed_by IS NOT NULL)))
+      """,Integer.class,id)>0) throw ApiException.bad("VA cần đối soát trước khi xử lý đơn");
+  if(db.queryForObject("SELECT COUNT(*) FROM sepay_attempt WHERE order_id=? AND requires_review=TRUE",Integer.class,id)>0)
+    throw ApiException.bad("Giao dịch SePay cần đối soát trước khi giao hàng");
+ }
  private static String text(JsonNode object,String key){var n=object.get(key);if(n==null||!n.isTextual()||n.asText().isBlank()||n.asText().length()>200)throw ApiException.bad("Dữ liệu IPN SePay không hợp lệ");return n.asText();}
  private static long amount(JsonNode object,String key){var n=object.get(key);if(n==null||(!n.isTextual()&&!n.isNumber()))throw ApiException.bad("Thiếu số tiền IPN");String s=n.asText();if(!s.matches("[0-9]{1,18}(\\.[0-9]{1,2})?"))throw ApiException.bad("Số tiền IPN không hợp lệ");try{return new BigDecimal(s).longValueExact();}catch(ArithmeticException e){throw ApiException.bad("Số tiền IPN không nguyên");}}
  @Transactional

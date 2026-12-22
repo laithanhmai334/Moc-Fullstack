@@ -5,6 +5,13 @@ import { DashboardTable } from "@/components/layout/DashboardTable";
 import { api, json, message } from "@/lib/api";
 import type { CatalogOption } from "@/types";
 
+import { useLocalTableFilter } from "./TableFilter";
+import type { FilterField } from "./table-filter";
+
+const optionFields: FilterField<CatalogOption>[] = [
+  ["Tên", "text", row => row.name],
+  ["Trạng thái", "choice", row => row.active, { true: "Đang dùng", false: "Đã ẩn" }],
+];
 const kinds = [
   ["categories", "Danh mục", 100],
   ["skin-types", "Loại da", 40],
@@ -15,6 +22,7 @@ function OptionTable({ kind }: { kind: Kind }) {
   const [key, label, max] = kind;
   const path = "/admin/catalog-options/" + key;
   const [rows, setRows] = useState<CatalogOption[]>();
+  const advanced = useLocalTableFilter(label, optionFields, rows);
   const [editing, setEditing] = useState<CatalogOption>();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,9 +81,10 @@ function OptionTable({ kind }: { kind: Kind }) {
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!rows && !error && <p role="status">Đang tải…</p>}
-      {rows && (
-        <DashboardTable label={label} columns={["Tên", "Trạng thái", "Thao tác"]}>
-          {rows.map(row => (
+      {advanced.control}
+      {advanced.rows && (
+        <DashboardTable label={label} columns={["Tên", "Trạng thái", "Thao tác"]} wide>
+          {advanced.rows.map(row => (
             <tr key={row.id}>
               <th scope="row">{row.name}</th><td>{row.active ? "Đang dùng" : "Đã ẩn"}</td>
               <td><div className="dashboard-row-actions">
@@ -84,7 +93,7 @@ function OptionTable({ kind }: { kind: Kind }) {
               </div></td>
             </tr>
           ))}
-          {!rows.length && <tr><td colSpan={3}>Thêm tùy chọn đầu tiên ở trên.</td></tr>}
+          {!advanced.active && !advanced.rows.length && <tr><td colSpan={3}>Thêm tùy chọn đầu tiên ở trên.</td></tr>}
         </DashboardTable>
       )}
     </section>

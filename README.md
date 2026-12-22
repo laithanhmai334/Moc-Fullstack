@@ -48,6 +48,16 @@ Admin được tạo khi email chưa tồn tại. Thay ADMIN_PASSWORD sau đó k
 
 Backend tự tạo khóa ký JWT mới mỗi lần khởi động khi chạy ngoài production và chưa đặt `AUTH_JWT_SECRET`. Đặt biến này thành khóa Base64 cố định để giữ phiên đăng nhập sau khi khởi động lại.
 
+### Khôi phục mật khẩu khách hàng
+
+Đặt `PASSWORD_RESET_ORIGIN` là origin HTTPS của cửa hàng và `PASSWORD_RESET_FROM` là địa chỉ gửi đã được xác thực tại nhà cung cấp email. Cấu hình `SMTP_HOST`, `SMTP_PORT` (mặc định `587`), `SMTP_USERNAME` và `SMTP_PASSWORD` cho máy chủ SMTP hỗ trợ STARTTLS. Dùng các biến ở backend hoặc file môi trường của Compose. Dùng hộp thư kiểm thử để xác nhận thư đến và liên kết mở đúng origin trước khi bật cho khách hàng.
+
+### Swagger UI
+
+Khi backend chạy, mở [Swagger UI](http://localhost:8080/swagger-ui.html) để xem và thử các endpoint Spring Boot. Có thể tải đặc tả [OpenAPI JSON](http://localhost:8080/v3/api-docs) hoặc [YAML](http://localhost:8080/v3/api-docs.yaml). Swagger UI và đặc tả OpenAPI mặc định tắt với profile `production`.
+
+Để thử luồng đăng nhập hoặc gọi API ghi dữ liệu, xem [hướng dẫn xác thực trong Swagger UI](docs/API.md#swagger-ui).
+
 ### Frontend
 Mở terminal khác trong `frontend`:
 ```powershell
@@ -55,6 +65,8 @@ Copy-Item .env.example .env.local
 npm ci
 npm run dev
 ```
+
+Khi chạy bằng `npm run dev`, trang chi tiết chưa có đánh giá công khai sẽ hiển thị mục **Đánh giá minh họa** với ba nhận xét mẫu theo danh mục. Bản build production chỉ hiển thị đánh giá thật.
 Mở http://localhost:3000. Chỉnh source trong `src/`.
 
 ### Lưu ảnh sản phẩm trên Cloudinary
@@ -90,7 +102,13 @@ $env:MOC_SKIN_MODEL_DIR = 'D:\Moc_MobileNetV3_Large'
 
 Next.js mặc định gọi dịch vụ kiểm tra ảnh tại `http://127.0.0.1:8766`. Khi triển khai, đặt `SKIN_INFERENCE_URL` bên phía máy chủ nếu địa chỉ nội bộ khác. Bảng hỏi dùng được khi thiếu khóa hoặc khi người dùng bỏ qua ảnh. Khi người dùng chọn **Xem kết quả**, ảnh đạt kiểm tra được gửi đến dịch vụ phân loại bên ngoài nếu người dùng đã đồng ý và bảng hỏi cho xu hướng rõ. Từng câu trả lời ở lại trình duyệt.
 
-Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, cảm giác căng và dấu hiệu bong vảy trong hai tuần gần đây. Trang hiển thị một kết quả dựa trên bảng hỏi và ghi nhận ảnh hỗ trợ, khác với quan sát hoặc chưa đủ rõ. Khi bảng hỏi chưa cho xu hướng rõ, trang hướng dẫn quan sát thêm. Mục **Cơ sở khoa học** liên kết nghiên cứu gốc. Mộc chưa kiểm chứng bảng hỏi hoặc cách đối chiếu ảnh trên người dùng Việt Nam.
+Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, cảm giác căng và dấu hiệu bong vảy trong hai tuần gần đây. Người dùng hoàn thành bảng hỏi trước, rồi có thể chọn quét mặt hoặc xem kết quả ngay. Trang hiển thị một kết quả và tối đa ba sản phẩm từ danh mục có nhãn loại da tương ứng. Khi bảng hỏi chưa cho xu hướng rõ, trang hướng dẫn quan sát thêm. Mục **Cơ sở khoa học** liên kết nghiên cứu gốc. Mộc chưa kiểm chứng bảng hỏi hoặc cách đối chiếu ảnh trên người dùng Việt Nam.
+
+## Kiểm duyệt đánh giá
+
+Đặt `GEMINI_REVIEW_API_KEY` ở môi trường backend hoặc trong `.env` của Compose. Mặc định dùng `gemini-3.5-flash-lite` và có thể đổi bằng `GEMINI_REVIEW_MODEL`. Chỉ nội dung đánh giá được gửi đến Gemini. Nội dung có liên kết hoặc thông tin liên hệ phổ biến được giữ lại để quản trị viên xem mà không gọi Google. Với đánh giá thật, dùng dự án Gemini API có thanh toán để áp dụng chính sách dữ liệu của gói trả phí. [Chính sách dữ liệu Gemini API](https://ai.google.dev/gemini-api/terms)
+
+Khi chưa có khóa, Google không phản hồi hoặc đánh dấu nội dung cần xem lại, đánh giá được lưu ở trạng thái ẩn. Quản trị viên có thể mở mục **Đánh giá** và lọc các đánh giá đang ẩn để duyệt. Đánh giá ẩn chưa được tính vào điểm trung bình công khai.
 
 ## Kiểm tra
 ```text
@@ -124,7 +142,7 @@ Bật `SPRING_PROFILES_ACTIVE=production` để bắt buộc cookie `Secure` và
 
 Production yêu cầu `AUTH_JWT_SECRET` là khóa ngẫu nhiên ít nhất 32 byte, mã hóa Base64. Lưu khóa trong trình quản lý bí mật và dùng cùng một khóa cho các backend instance của cùng môi trường. Khi thay khóa hoặc chuyển từ cookie phiên cũ sang JWT, người dùng cần đăng nhập lại.
 
-Đơn SePay chưa nhận tiền mặc định giữ tồn kho trong 24 giờ (`ONLINE_PAYMENT_HOLD_MINUTES=1440`). Đơn VA đã nhận một phần được đưa vào danh sách cần xử lý. Khi hủy đơn còn chờ, tồn kho được trả lại và voucher gốc có thể dùng lại nếu còn hạn.
+Đơn SePay mới mặc định giữ tồn kho trong 30 phút (`ONLINE_PAYMENT_HOLD_MINUTES=30`). Đơn đã nhận một phần tiền, có giao dịch đang xác minh hoặc có báo cáo thanh toán lỗi đang mở được giữ để đối chiếu. Khi đơn hết hạn, tồn kho được trả lại và voucher gốc có thể dùng lại nếu còn hạn.
 
 Khách có thể đặt hàng với COD hoặc SePay (khi được bật). Mặc định mỗi IP có thể gửi 60 yêu cầu đặt đơn khách trong 10 phút (`GUEST_ORDER_IP_LIMIT=60`). Khách dùng trình duyệt đã đặt đơn để xem xác nhận và có thể đăng nhập từ đó để thêm đơn vào lịch sử.
 

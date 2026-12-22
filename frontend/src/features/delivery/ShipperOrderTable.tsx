@@ -3,37 +3,15 @@
 import type { ReactNode } from "react";
 import { DashboardTable } from "@/components/layout/DashboardTable";
 
-export function ShipperOrderTable({ label, scheduleLabel, children }: {
+export function ShipperOrderTable({ label, columns, children, className = "" }: {
   label: string;
-  scheduleLabel: string;
+  columns: string[];
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <DashboardTable label={label} columns={["Đơn", "Người nhận", "Trạng thái", scheduleLabel, "Cần thu"]}
-      className="shipper-order-table" wide>
+    <DashboardTable label={label} columns={columns} className={`shipper-order-table ${className}`} wide>
       {children}
     </DashboardTable>
-  );
-}
-
-export function ShipperOrderRow({ orderId, recipient, status, schedule, amount = "—", onOpen }: {
-  orderId: number;
-  recipient: string;
-  status: string;
-  schedule: ReactNode;
-  amount?: ReactNode;
-  onOpen: () => void;
-}) {
-  return (
-    <tr>
-      <th scope="row">
-        <button type="button" className="dashboard-order-toggle" aria-haspopup="dialog"
-          aria-label={`Mở đơn #${orderId}`} onClick={onOpen}>#{orderId}</button>
-      </th>
-      <td>{recipient}</td>
-      <td>{status}</td>
-      <td>{schedule}</td>
-      <td className="dashboard-number">{amount}</td>
-    </tr>
   );
 }

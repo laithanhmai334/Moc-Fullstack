@@ -11,6 +11,8 @@ import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +30,8 @@ class ImportIntegrationTest {
   @Autowired ImportService service;
   @Autowired ImportRepository repository;
   @Autowired JsonlPreviewParser parser;
+  @Autowired CsvPreviewParser csv;
+  @Autowired DraftPublishService publisher;
   @Autowired ObjectMapper mapper;
   @Autowired JdbcTemplate db;
   @Autowired MockMvc mvc;
@@ -213,10 +217,49 @@ class ImportIntegrationTest {
   }
 
   @Test
+  @org.springframework.transaction.annotation.Transactional
+  void csvPricesCanBeEditedBeforePublishing() throws Exception {
+    byte[] file = bytes("""
+        sku,name,category_id,description,cost_price_vnd,list_price_vnd,discount_percent,skins,ingredients,image_url
+        SYNTHETIC-PRICING,Test CSV,1,Synthetic description,70000,100000,20,Da thường,Glycerin,/images/test.webp
+        """);
+    var preview = service.previewRows(adminId, file, csv.parse(file));
+    assertThat(preview.validRows()).isEqualTo(1);
+    service.confirm(adminId, preview.batchId(), false);
+    long id = repository.drafts(0, 20).items().get(0).id();
+    publisher.edit(id, mapper.readTree("""
+        {"cost_price_vnd":75000,"list_price_vnd":120000,"discount_percent":25}
+        """));
+    long product = publisher.publish(id, false).productId();
+    assertThat(db.queryForObject("SELECT cost_price FROM product WHERE id=?", Long.class, product)).isEqualTo(75000);
+    assertThat(db.queryForObject("SELECT price FROM product WHERE id=?", Long.class, product)).isEqualTo(90000);
+  }
+
+  @Test
   void uploadedPreparedSampleHasFiftyValidRows() throws Exception {
     var preview = service.preview(adminId, preparedSampleBytes(mapper));
     assertThat(preview.totalRows()).isEqualTo(50);
     assertThat(preview.validRows()).isEqualTo(50);
     assertThat(service.confirm(adminId, preview.batchId(), false).createdDrafts()).isEqualTo(50);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  @org.springframework.transaction.annotation.Transactional
+  void csvCanCreateProductWithoutImage(boolean includeImageColumn) {
+    String imageHeader = includeImageColumn ? ",image_url" : "";
+    String imageCell = includeImageColumn ? "," : "";
+    byte[] file = bytes(
+        "sku,name,category_id,description,cost_price_vnd,list_price_vnd,skins,ingredients"
+            + imageHeader + "\n"
+            + "SYNTHETIC-NO-IMAGE,Test CSV,1,Synthetic description,70000,100000,Da thường,Glycerin"
+            + imageCell + "\n");
+    var preview = service.previewRows(adminId, file, csv.parse(file));
+    assertThat(preview.validRows()).isEqualTo(1);
+    service.confirm(adminId, preview.batchId(), false);
+    long draftId = repository.drafts(0, 20).items().get(0).id();
+    long productId = publisher.publish(draftId, false).productId();
+    assertThat(db.queryForObject("SELECT image_url FROM product WHERE id=?", String.class, productId))
+        .isNull();
   }
 }

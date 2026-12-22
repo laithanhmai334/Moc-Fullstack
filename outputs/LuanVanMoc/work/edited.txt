@@ -1,0 +1,4780 @@
+    TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN
+       KHOA CÔNG NGHỆ THÔNG TIN
+
+
+
+
+      LUẬN VĂN TỐT NGHIỆP
+
+
+
+XÂY DỰNG WEBSITE BÁN SẢN PHẨM
+          CHĂM SÓC DA
+
+
+
+
+             Giảng viên hướng dẫn
+            ThS. LÊ HỒNG DANH
+
+
+              Sinh viên thực hiện
+          TRƯƠNG NHÃ NGUYÊN
+             MSSV DH52201127
+
+
+
+
+       Thành phố Hồ Chí Minh, năm 2026
+                                       TÓM TẮT
+        Khi chọn mua sản phẩm chăm sóc da, khách hàng thường quan tâm đến loại da,
+thành phần của sản phẩm và số tiền dự định chi. Để tìm được một sản phẩm đáp ứng các
+yêu cầu này, người mua có thể phải xem và so sánh thông tin trên nhiều trang khác nhau.
+Xuất phát từ nhu cầu đó, đề tài “Xây dựng website bán sản phẩm chăm sóc da” tập trung
+xây dựng chức năng gợi ý sản phẩm theo hồ sơ cá nhân, đồng thời hỗ trợ cửa hàng quản
+lý quá trình bán hàng và chăm sóc khách hàng sau khi mua.
+
+        Website Mộc được xây dựng bằng Next.js, Spring Boot và PostgreSQL. Từ thông
+tin do khách hàng cung cấp, hệ thống đối chiếu các điều kiện về giá bán, loại da và thành
+phần với dữ liệu sản phẩm còn hàng. Sau khi khách đặt mua, cửa hàng có thể theo dõi
+quá trình thanh toán, giao nhận và giải quyết yêu cầu đổi hàng trên cùng một đơn.
+
+        Để tìm hiểu cách hệ thống lựa chọn và sắp xếp sản phẩm, đề tài tiến hành thử
+nghiệm với 15 sản phẩm giả lập và sáu trường hợp khai báo hồ sơ. Kết quả cho thấy tất
+cả sản phẩm đáp ứng điều kiện đều đạt 70 điểm. Khi có hơn tám sản phẩm cùng thỏa
+mãn yêu cầu, thứ tự mã sản phẩm quyết định tám vị trí đầu tiên. Từ kết quả này, đề tài
+đề xuất bổ sung tiêu chí về công dụng và chuẩn hóa tên thành phần để cải thiện chất
+lượng gợi ý.
+
+        Từ khóa: thương mại điện tử, chăm sóc da, gợi ý dựa trên luật, quản lý tồn kho, đối
+soát.
+
+
+
+
+                                              2
+                                   ABSTRACT
+     A shopper may specify a skin type, a spending limit and ingredients to avoid.
+Whether a store can honor these preferences depends on the product data it holds. Even
+a small difference in the way an ingredient is listed can change the outcome of a search.
+
+     This thesis presents Mộc, a skincare storefront built with Next.js, Spring Boot and
+PostgreSQL. It examines the path from profile-based selection to checkout, delivery and
+reconciliation. The design records the terms of each sale at checkout and tracks payment,
+parcel custody and delivery separately. This makes it possible to explain why an order
+marked as delivered can still have an outstanding cash balance.
+
+     An isolated experiment used the matching logic from the Java service, fifteen
+synthetic products and six profile configurations. Every returned item scored 70 points.
+When more than eight items qualified, the product identifier determined which items
+were shown. An exclusion entered as “parfum” left a product labelled “fragrance” in the
+results. These observations identify two distinct priorities for further work, namely
+ingredient normalization and evaluation of ranking quality against preferences
+expressed by shoppers.
+
+     Keywords: skincare, e-commerce, rule-based recommendation, order fulfillment.
+
+
+
+
+                                           3
+                                                          MỤC LỤC
+TÓM TẮT................................................................................................................................... 2
+ABSTRACT ............................................................................................................................... 3
+DANH MỤC TỪ VIẾT TẮT ................................................................................................... 12
+Chương 1. GIỚI THIỆU ........................................................................................................... 13
+   1.1 Đặt vấn đề và mục tiêu luận văn..................................................................................... 13
+   1.2 Câu hỏi nghiên cứu ......................................................................................................... 13
+   1.3 Phạm vi và phương pháp ................................................................................................ 14
+   1.4 Kết quả cần đạt ............................................................................................................... 14
+Chương 2. PHƯƠNG PHÁP THỰC HIỆN ............................................................................. 15
+   2.1 Phân tích các mô hình lựa chọn sản phẩm ...................................................................... 15
+   2.2 Lựa chọn công nghệ ....................................................................................................... 15
+   2.2.1 Cơ sở lựa chọn phương pháp gợi ý .............................................................................. 16
+   2.3 Tác nhân và phạm vi quyền hạn ..................................................................................... 17
+   2.4 Phân tích yêu cầu phi chức năng .................................................................................... 17
+   2.5 Dữ liệu phục vụ tư vấn ................................................................................................... 18
+   2.6 Đặc tả luồng mua hàng ................................................................................................... 19
+   2.7 Thanh toán và đối soát .................................................................................................... 20
+   2.8 Giao hàng và trách nhiệm giữ kiện ................................................................................. 21
+   2.9 Đổi hàng và đánh giá sau mua ........................................................................................ 22
+   2.10 Đánh giá và kiểm duyệt ................................................................................................ 22
+Chương 3. THIẾT KẾ .............................................................................................................. 23
+   3.1 Kiến trúc tổng thể ........................................................................................................... 23
+   3.2 Mô hình dữ liệu .............................................................................................................. 24
+   3.2.1 Mua hàng và quản lý lô ............................................................................................... 25
+   3.3 Mô hình xử lý gợi ý ........................................................................................................ 26
+   3.4 Mô hình xử lý đơn hàng ................................................................................................. 27
+   3.4.2 Phân trang lịch sử đơn ................................................................................................. 28
+   3.5 Thiết kế bảng lương và báo cáo tài chính ....................................................................... 29
+   3.6 Hệ thống màn hình ......................................................................................................... 30
+   3.7 Mô hình ca sử dụng và trình tự nghiệp vụ ...................................................................... 31
+   3.7.2 Tìm kiếm và tư vấn ...................................................................................................... 38
+   3.7.3 Giỏ hàng và giao dịch .................................................................................................. 45
+   3.7.4 Điều phối đơn bán ....................................................................................................... 52
+   3.7.5 Bảo quản kiện và thu hộ .............................................................................................. 59
+   3.7.6 Hoàn tiền và đổi hàng .................................................................................................. 66
+   3.7.7 Sản phẩm và nguồn cung ............................................................................................. 73
+
+                                                                     4
+   3.7.8 Nhân sự và trách nhiệm ............................................................................................... 80
+   3.7.9 Điều hành cửa hàng ..................................................................................................... 87
+   3.7.10 Kho và nhân sự .......................................................................................................... 94
+   3.8 Giao diện cửa hàng công khai ...................................................................................... 101
+   3.9 Mua hàng với tư cách khách vãng lai ........................................................................... 112
+   3.10 Giao diện khách hàng có tài khoản ............................................................................. 115
+   3.11 Giao diện quản trị cửa hàng ........................................................................................ 123
+   3.12 Giao diện người giao hàng ......................................................................................... 138
+   3.13 Mô hình lớp, trạng thái và hoạt động ......................................................................... 142
+Chương 4. THỬ NGHIỆM ..................................................................................................... 148
+   4.1 Thiết kế thử nghiệm gợi ý ............................................................................................ 148
+   4.2 Kết quả thử nghiệm gợi ý ............................................................................................. 149
+   4.3 Đối chiếu phương án xếp hạng ..................................................................................... 150
+   4.4 Kiểm thử nghiệp vụ ...................................................................................................... 151
+   4.5 Kết quả kiểm thử tự động đã lưu .................................................................................. 152
+   4.6 Giới hạn của kết quả ..................................................................................................... 152
+   4.7 Xử lý các trường hợp ngoại lệ ...................................................................................... 153
+Chương 5. KẾT LUẬN .......................................................................................................... 154
+   5.1 Đối chiếu kết quả với mục tiêu ..................................................................................... 154
+   5.2 Các vấn đề còn tồn đọng............................................................................................... 154
+   5.3 Hướng phát triển ........................................................................................................... 155
+TÀI LIỆU THAM KHẢO ...................................................................................................... 156
+PHỤ LỤC A. PHẠM VI KIỂM THỬ .................................................................................... 157
+PHỤ LỤC B. HƯỚNG DẪN MINH HỌA ............................................................................ 158
+   B.1 Nhập dữ liệu sản phẩm ................................................................................................ 158
+   B.2 Minh họa gợi ý ............................................................................................................. 158
+   B.3 Minh họa giao dịch ...................................................................................................... 158
+PHỤ LỤC C. TIÊU CHÍ NGHIỆM THU .............................................................................. 159
+   C.1 Báo cáo và tài chính ..................................................................................................... 159
+   C.2 Báo giá và đặt đơn ....................................................................................................... 160
+   C.3 Đánh giá và kiểm duyệt ............................................................................................... 162
+   C.4 Danh mục và sản phẩm ................................................................................................ 163
+   C.5 Đổi hàng và giao thay thế ............................................................................................ 164
+   C.6 Giao hàng và sự cố ....................................................................................................... 166
+   C.7 Giỏ hàng và địa chỉ ...................................................................................................... 167
+   C.8 Hồ sơ, ca làm và nghỉ phép .......................................................................................... 168
+   C.9 Hủy đơn và hoàn tồn .................................................................................................... 169
+   C.10 Khiếu nại và hoàn tiền ............................................................................................... 170
+
+                                                                  5
+C.11 Kiện hàng và bàn giao................................................................................................ 171
+C.12 Lịch sử và xử lý đơn .................................................................................................. 172
+C.13 Mã giảm và voucher trễ ............................................................................................. 173
+C.14 Nhà cung cấp và đơn mua .......................................................................................... 174
+C.15 Nhập kho, hạn dùng và kiểm kê................................................................................. 175
+C.16 Nhập tệp và xuất bản.................................................................................................. 176
+C.17 Phân công và lịch giao ............................................................................................... 177
+C.18 Phân quyền và khách hàng ......................................................................................... 178
+C.19 Phục hồi và tương thích ............................................................................................. 179
+C.20 Quảng cáo và cửa hàng .............................................................................................. 180
+C.21 Quy lỗi và kháng nghị ................................................................................................ 181
+C.22 SePay và đối soát chuyển khoản ................................................................................ 182
+C.23 Tài khoản và phiên ..................................................................................................... 184
+C.24 Thông báo theo vai trò ............................................................................................... 186
+C.25 Thu nộp và hạn mức tiền thu hộ ................................................................................ 187
+C.26 Tính lương và thanh toán ........................................................................................... 189
+C.27 Tư vấn da và gợi ý ..................................................................................................... 191
+
+
+
+
+                                                             6
+                             DANH MỤC HÌNH VẼ (1/5)
+
+Hình 3.1. Thành phần xử lý đơn hàng và đánh giá da
+Hình 3.2. Quan hệ giữa các thực thể của đơn bán
+Hình 3.3. Trình tự tạo đơn và xử lý phản hồi bị mất
+Hình 3.4. Ca sử dụng về danh tính và truy cập
+Hình 3.5. Đăng ký tài khoản (UC01)
+Hình 3.6. Đăng nhập và cấp phiên (UC02)
+Hình 3.7. Đặt lại mật khẩu (UC03)
+Hình 3.8. Kiểm soát quyền quản trị (UC04)
+Hình 3.9. Tra cứu đơn cá nhân (UC14)
+Hình 3.10. Đọc thông báo cá nhân (UC48)
+Hình 3.11. Ca sử dụng về tìm kiếm và tư vấn
+Hình 3.12. Tra cứu danh mục (UC05)
+Hình 3.13. Đánh giá bằng bảng hỏi (UC06)
+Hình 3.14. Phân loại ảnh tự nguyện (UC07)
+Hình 3.15. Gợi ý từ hồ sơ (UC08)
+Hình 3.16. Quản lý giỏ hàng (UC09)
+Hình 3.17. Chọn địa chỉ nhận hàng (UC10)
+Hình 3.18. Ca sử dụng về giỏ hàng và giao dịch
+Hình 3.19. Báo giá giỏ hàng (UC11)
+Hình 3.20. Áp dụng khuyến mãi (UC12)
+Hình 3.21. Ghi nhận đơn bán (UC13)
+Hình 3.22. Phân trang theo giá (UC15)
+Hình 3.23. Khởi tạo thanh toán SePay (UC16)
+Hình 3.24. Đối soát khi hết hạn (UC17)
+
+
+
+
+                                                 7
+                            DANH MỤC HÌNH VẼ (2/5)
+
+Hình 3.25. Ca sử dụng về điều phối đơn bán
+Hình 3.26. Hủy đơn của khách (UC18)
+Hình 3.27. Kiểm hàng trả về sau hủy (UC19)
+Hình 3.28. Phân công giao hàng (UC20)
+Hình 3.29. Nhận kiện tại kho (UC21)
+Hình 3.30. Hoàn tất giao hàng COD (UC22)
+Hình 3.31. Hẹn giao lại (UC23)
+Hình 3.32. Ca sử dụng về bảo quản kiện và thu hộ
+Hình 3.33. Trả kiện đang giao về kho (UC24)
+Hình 3.34. Bàn giao trực tiếp (UC25)
+Hình 3.35. Xử lý thất lạc kiện (UC26)
+Hình 3.36. Nộp tiền thu hộ (UC27)
+Hình 3.37. Bù chênh lệch thu hộ (UC28)
+Hình 3.38. Xử lý báo đã chuyển tiền (UC29)
+Hình 3.39. Ca sử dụng về hoàn tiền và đổi hàng
+Hình 3.40. Hoàn theo tài khoản khách (UC30)
+Hình 3.41. Lập yêu cầu đổi sản phẩm (UC31)
+Hình 3.42. Duyệt và giữ hàng thay (UC32)
+Hình 3.43. Nhận hàng khách trả (UC33)
+Hình 3.44. Giao sản phẩm thay thế (UC34)
+Hình 3.45. Trả lại món bị từ chối (UC35)
+Hình 3.46. Ca sử dụng về sản phẩm và nguồn cung
+Hình 3.47. Đánh giá sản phẩm đã mua (UC36)
+Hình 3.48. Khai báo sản phẩm (UC37)
+
+
+
+
+                                                 8
+                           DANH MỤC HÌNH VẼ (3/5)
+
+Hình 3.49. Nhập danh mục hàng loạt (UC38)
+Hình 3.50. Lập đơn mua từ nhà cung cấp (UC39)
+Hình 3.51. Ghi phiếu nhập kho (UC40)
+Hình 3.52. Theo dõi công nợ nhà cung cấp (UC41)
+Hình 3.53. Ca sử dụng về nhân sự và trách nhiệm
+Hình 3.54. Phê duyệt hồ sơ nhân sự (UC42)
+Hình 3.55. Chấm công theo ca (UC43)
+Hình 3.56. Xem xét trách nhiệm (UC44)
+Hình 3.57. Giải quyết kháng nghị (UC45)
+Hình 3.58. Tính lương theo giờ (UC46)
+Hình 3.59. Chốt và thanh toán lương (UC47)
+Hình 3.60. Ca sử dụng về điều hành cửa hàng
+Hình 3.61. Tổng hợp tài chính tháng (UC49)
+Hình 3.62. Lập lịch quảng cáo (UC50)
+Hình 3.63. Nhận voucher giao trễ (UC51)
+Hình 3.64. Xác nhận đơn COD (UC52)
+Hình 3.65. Nhận đơn mua theo lô (UC53)
+Hình 3.66. Phân loại lượng chưa có lô (UC54)
+Hình 3.67. Ca sử dụng về kho và nhân sự
+Hình 3.68. Xuất hàng theo hạn sử dụng (UC55)
+Hình 3.69. Kiểm kê và điều chỉnh (UC56)
+Hình 3.70. Duyệt nghỉ theo ca (UC57)
+Hình 3.71. Xác nhận nhận lương (UC58)
+Hình 3.72. Ghi chi phí vận hành (UC59)
+
+
+
+
+                                               9
+                               DANH MỤC HÌNH VẼ (4/5)
+
+Hình 3.73. Gửi kháng nghị cá nhân (UC60)
+Hình 3.74. Trang chủ cửa hàng
+Hình 3.75. Danh mục và bộ lọc
+Hình 3.76. Chi tiết sản phẩm
+Hình 3.77. Đăng nhập
+Hình 3.78. Tạo tài khoản khách hàng
+Hình 3.79. Khôi phục mật khẩu
+Hình 3.80. Bảng hỏi nhận biết loại da
+Hình 3.81. Kết quả tìm hiểu da
+Hình 3.82. Chính sách đổi trả
+Hình 3.83. Chính sách bảo mật
+Hình 3.84. Bước chụp ảnh tự nguyện
+Hình 3.85. Giỏ hàng của khách vãng lai
+Hình 3.86. Biên nhận của đơn khách
+Hình 3.87. Tra cứu đơn chưa liên kết
+Hình 3.88. Tổng quan tài khoản
+Hình 3.89. Hồ sơ da và kết quả gợi ý
+Hình 3.90. Giỏ hàng với địa chỉ đã lưu
+Hình 3.91. Lịch sử mua hàng
+Hình 3.92. Theo dõi đơn đang giao
+Hình 3.93. Chi tiết đơn sau giao hàng
+Hình 3.94. Đơn chờ thanh toán SePay
+Hình 3.95. Trang quay về từ SePay
+Hình 3.96. Danh sách sản phẩm quản trị
+
+
+
+
+                                           10
+                             DANH MỤC HÌNH VẼ (5/5)
+
+Hình 3.97. Biểu mẫu tạo sản phẩm
+Hình 3.98. Danh sách đơn của cửa hàng
+Hình 3.99. Chi tiết đơn quản trị
+Hình 3.100. Phân công người giao
+Hình 3.101. Danh sách yêu cầu đổi
+Hình 3.102. Chi tiết yêu cầu đổi
+Hình 3.103. Phiếu nhập kho
+Hình 3.104. Quản lý danh mục và loại da
+Hình 3.105. Tra cứu khách hàng
+Hình 3.106. Kiểm duyệt đánh giá
+Hình 3.107. Quảng cáo trên trang chủ
+Hình 3.108. Báo cáo cửa hàng
+Hình 3.109. Bảng lương người giao
+Hình 3.110. Nhập danh mục từ tệp
+Hình 3.111. Danh sách công việc giao hàng
+Hình 3.112. Thao tác trên đơn giao
+Hình 3.113. Bàn giao tiền thu hộ
+Hình 3.114. Bảng lương cá nhân
+Hình 3.115. Mô hình lớp của giao dịch bán
+Hình 3.116. Mô hình lớp của nghiệp vụ mua hàng
+Hình 3.117. Trạng thái của đơn bán
+Hình 3.118. Hoạt động xét điều kiện đổi hàng
+Hình 3.119. Hoạt động kiểm kê một ngăn kho
+Hình 3.120. Hoạt động kiểm soát quyết toán lương
+
+
+
+
+                                               11
+                         DANH MỤC TỪ VIẾT TẮT
+Ký hiệu      Diễn giải                          Ý nghĩa trong đề tài
+
+API          Application Programming            Giao diện trao đổi dữ liệu giữa các dịch vụ
+             Interface
+
+COD          Cash on Delivery                   Khách trả tiền khi nhận hàng
+
+CSRF         Cross Site Request Forgery         Giả mạo yêu cầu dựa trên phiên trình duyệt
+
+ETA          Estimated Time of Arrival          Khoảng ngày dự kiến giao hàng
+
+JWT          JSON Web Token                     Thông tin phiên có chữ ký
+
+MFA          Multi Factor Authentication        Xác thực nhiều yếu tố
+
+SKU          Stock Keeping Unit                 Mã phân biệt mặt hàng trong kho
+
+VA           Virtual Account                    Tài khoản định danh phục vụ nhận tiền
+
+TC           Test Case                          Ca kiểm thử với dữ liệu và tiêu chí đánh
+                                                giá
+
+UC           Use Case                           Trường hợp sử dụng
+
+      Các khoản tiền trong báo cáo dùng đồng Việt Nam. Các mốc ngày nghiệp vụ áp
+dụng múi giờ Việt Nam. Dữ liệu minh họa dùng tên sản phẩm giả lập.
+
+
+
+
+                                           12
+                           Chương 1. GIỚI THIỆU
+1.1 Đặt vấn đề và mục tiêu luận văn
+     Một khách hàng có làn da dầu muốn tìm mua serum với giá khoảng 180.000 đồng
+và muốn tránh một số thành phần nhất định. Khi tìm theo từ khóa “serum”, khách có thể
+dễ dàng xem giá của nhiều sản phẩm cùng lúc. Tuy nhiên, để biết từng sản phẩm có đáp
+ứng những yêu cầu còn lại hay không, khách thường phải mở từng trang chi tiết, đọc
+bảng thành phần rồi quay lại danh sách để tiếp tục so sánh.
+
+     Về phía cửa hàng, chất lượng tư vấn phụ thuộc nhiều vào cách nhân viên nhập và
+cập nhật thông tin sản phẩm. Chẳng hạn, nếu nhãn của một chai serum ghi “Fragrance”
+trong khi khách nhập “Parfum” vào danh sách thành phần muốn tránh, phép so sánh tên
+theo từng chuỗi ký tự sẽ bỏ qua trường hợp này. Như vậy, ngay cả khi khách đã cung
+cấp đầy đủ thông tin, kết quả gợi ý vẫn có thể khác với mong muốn của họ.
+
+     Từ thực tế trên, đề tài “Xây dựng website bán sản phẩm chăm sóc da” [1] hướng
+đến việc giúp khách hàng thu hẹp phạm vi lựa chọn trước khi mua. Bên cạnh chức năng
+tư vấn, website còn hỗ trợ cửa hàng quản lý sản phẩm, theo dõi đơn hàng và giải quyết
+những vấn đề phát sinh trong quá trình giao nhận.
+
+1.2 Câu hỏi nghiên cứu
+     Đề tài tìm hiểu những thông tin nào trong hồ sơ khách hàng có thể dùng để lựa
+chọn sản phẩm và cách sắp xếp khi nhiều sản phẩm cùng đáp ứng yêu cầu. Đối với hoạt
+động bán hàng, vấn đề đặt ra là làm thế nào để ghi nhận đúng số lượng hàng và số tiền
+thực thu khi khách gửi lại yêu cầu đặt hàng hoặc khi giao dịch chuyển khoản đến sau
+thời điểm hủy đơn.
+
+
+
+
+                                          13
+1.3 Phạm vi và phương pháp
+     Phạm vi thực hiện bao gồm các công việc từ khi cửa hàng tiếp nhận sản phẩm đến
+khi khách nhận hàng và hoàn tất các yêu cầu sau mua. Trong quá trình này, mỗi bộ phận
+quan tâm đến những thông tin khác nhau. Nhân viên kho cần biết sản phẩm thuộc lô nào,
+người giao cần biết kiện hàng đang ở đâu, còn quản trị viên cần đối chiếu số tiền khách
+đã trả với số tiền cửa hàng thực nhận.
+
+Phạm vi               Dữ liệu chính                     Tiêu chí xem xét
+
+Chọn hàng             Hồ sơ, nhãn loại da, thành phần, Giải thích được điều kiện đưa vào
+                      giá                              hoặc loại ra
+
+Đặt mua               Báo giá, số lượng, khóa yêu cầu Gửi lại cùng giao dịch không tạo
+                                                      đơn thứ hai
+
+Thực hiện đơn         Sự kiện thanh toán, người giữ     Xác định ai đang giữ hàng và số
+                      kiện                              tiền cần đối soát
+
+Hậu mãi               Dòng hàng, lần nhận, lần đổi      Xác định đúng số lượng và hạn đổi
+                                                        còn lại
+
+Quản trị              Phiếu nhập, bảng lương, chi phí   Giải thích được số liệu theo kỳ
+
+     Để xác định yêu cầu của từng chức năng, đề tài đối chiếu bản mô tả ban đầu với
+mã nguồn, tài liệu API và cấu trúc cơ sở dữ liệu [2–5]. Đối với chức năng gợi ý, các
+trường hợp thử được xây dựng bằng cách thay đổi ngân sách, loại da hoặc thành phần
+cần tránh trên cùng một danh sách sản phẩm. Kết quả được trình bày ở chương 4.
+
+1.4 Kết quả cần đạt
+     Sau khi hoàn thành, website cần giúp khách hàng tìm được các sản phẩm đáp ứng
+điều kiện đã khai báo, xem lý do gợi ý và theo dõi đơn hàng sau khi mua. Về phía cửa
+hàng, nhân viên cần tra cứu được lịch sử nhập, xuất và giao nhận để giải thích những
+chênh lệch phát sinh. Việc đánh giá hiệu quả sử dụng mỹ phẩm trên người nằm ngoài
+phạm vi nghiên cứu của đề tài.
+
+
+
+
+                                            14
+                 Chương 2. PHƯƠNG PHÁP THỰC HIỆN
+2.1 Phân tích các mô hình lựa chọn sản phẩm
+    Tùy vào mức độ hiểu biết về sản phẩm, mỗi khách hàng có thể bắt đầu việc mua
+sắm theo một cách khác nhau. Người đã biết tên sản phẩm thường tìm trực tiếp theo từ
+khóa. Trong khi đó, người chỉ mới xác định được nhu cầu chăm sóc da cần thêm thông
+tin để so sánh các lựa chọn. Bảng 2.1 minh họa ba cách tìm mua một loại serum trên
+website.
+
+                      Bảng 2.1. So sánh các phương thức tìm kiếm
+
+Mô hình              Việc người mua thực hiện           Giới hạn khi chọn serum
+
+Duyệt danh mục       Mở nhóm serum và đọc từng          Phải đối chiếu thủ công ngân sách
+                     nhãn                               và thành phần
+
+Lọc chủ động         Chọn loại da và khoảng giá         Phải nhớ và nhập lại tiêu chí nếu
+                                                        chưa lưu
+
+Hồ sơ cá nhân        Khai báo một lần rồi gọi lại gợi   Phụ thuộc vào độ đầy đủ của dữ
+                     ý                                  liệu và thời điểm cập nhật hồ sơ
+
+    Mộc cho phép khách xem danh mục và trả lời bảng hỏi ngay từ lần đầu truy cập.
+Khi có tài khoản, khách có thể lưu thông tin về loại da, ngân sách và thành phần muốn
+tránh để sử dụng lại trong những lần mua sau.
+
+2.2 Lựa chọn công nghệ
+    Trong quá trình xây dựng website, đề tài sử dụng Next.js để tổ chức các trang và
+xử lý tương tác với người dùng. Các yêu cầu liên quan đến đặt hàng, thanh toán và quản
+lý kho được chuyển đến ứng dụng Spring Boot thông qua các địa chỉ bắt đầu bằng /api.
+Dữ liệu được lưu trong PostgreSQL. Khi cần bổ sung bảng hoặc thay đổi cấu trúc dữ
+liệu, dự án sử dụng Flyway để quản lý các thay đổi theo từng phiên bản [2].
+
+
+
+
+                                            15
+2.2.1 Cơ sở lựa chọn phương pháp gợi ý
+     Theo tài liệu của Google [9], một hệ thống gợi ý thường trải qua ba bước gồm lựa
+chọn các sản phẩm có khả năng phù hợp, tính điểm và sắp xếp lại kết quả. Việc xem xét
+từng bước giúp xác định nguyên nhân khi danh sách gợi ý chưa đáp ứng mong muốn
+của người mua. Chẳng hạn, một sản phẩm đã hết hàng vẫn xuất hiện cho thấy cần kiểm
+tra lại điều kiện lọc. Nếu các sản phẩm đều còn hàng và đúng loại da nhưng thứ tự ít
+thay đổi, cần xem xét cách tính điểm.
+
+     Trong bài toán của Mộc, một khách mới có thể khai báo ngân sách và loại da ngay
+ở lần truy cập đầu tiên. Hai thông tin này đủ để áp dụng luật dù khách chưa mua hàng.
+Dữ liệu về hành vi mua chung chỉ có ích khi số lần tương tác đủ để phân biệt sở thích
+của khách với ảnh hưởng của giá, tồn kho và vị trí hiển thị.
+
+Phương pháp           Dữ liệu đầu vào                 Vấn đề cần giải quyết
+
+Luật theo hồ sơ       Điều kiện do khách cung cấp     Quy ước tên thành phần và cách
+                                                      xếp đồng điểm
+
+Tương đồng nội dung   Tập thuộc tính sản phẩm đã      Xác định trọng số và xử lý trường
+                      chuẩn hóa                       thiếu
+
+Lọc cộng tác          Lịch sử tương tác của nhiều     Khách mới và danh mục ít lượt
+                      khách                           mua
+
+2.2.2 Giao dịch và khóa dòng
+     Theo cơ chế khóa của PostgreSQL, thao tác yêu cầu khóa xung đột trên cùng một
+dòng phải chờ giao dịch đang giữ khóa kết thúc [10]. Tình huống hai giỏ hàng cùng chứa
+chai serum cuối cùng minh họa phạm vi bảo vệ cần thiết. Nếu chỉ khóa hai bản ghi đơn
+riêng biệt, mỗi giao dịch vẫn có thể dựa vào cùng một số dư kho cũ. Tài nguyên chung
+cần bảo vệ là lượng có thể phân bổ của mặt hàng đó.
+
+
+
+
+                                            16
+2.3 Tác nhân và phạm vi quyền hạn
+    Trên website Mộc, khách hàng có thể mua sản phẩm trước khi đăng ký tài khoản.
+Khi đó, hệ thống cấp cho trình duyệt một cookie riêng để khách tra cứu đơn vừa đặt. Đối
+với người đã đăng nhập, hệ thống dựa vào tài khoản để xác định những đơn mà người
+đó được phép xem. Riêng với người giao hàng, ngoài vai trò được cấp, hệ thống còn
+kiểm tra họ có được phân công thực hiện đơn cụ thể hay không.
+
+                           Bảng 2.2. Trách nhiệm của tác nhân
+
+Tác nhân              Công việc chính                   Giới hạn cần kiểm tra
+
+Khách vãng lai        Duyệt, mua, theo dõi đơn khách Cần bằng chứng truy cập riêng cho
+                                                     từng đơn
+
+Khách hàng            Lưu hồ sơ, mua, yêu cầu đổi,      Quyền sở hữu đơn và điều kiện hậu
+                      đánh giá                          mãi
+
+Nhân viên             Vận hành danh mục, kho và đơn Các quyết định tài chính và phân
+                      theo quyền                    quyền dành cho quản trị
+
+Người giao hàng       Nhận kiện, giao, thu hộ, trả hàng Phân công cụ thể và tình trạng của
+                                                        từng chặng
+
+Quản trị viên         Duyệt hồ sơ, điều phối, đối soát, Quyết định cần căn cứ và phiên
+                      chốt lương                        bản dữ liệu còn hiệu lực
+
+Dịch vụ ngoài         Thông báo giao dịch, phân loại    Đầu vào phải được kiểm tra trước
+                      ảnh                               khi dùng
+
+2.4 Phân tích yêu cầu phi chức năng
+    Trong quá trình sử dụng, khách hàng có thể nhấn nút đặt hàng lần thứ hai vì chưa
+thấy phản hồi. Cũng có trường hợp hai nhân viên cùng mở một yêu cầu rồi lần lượt gửi
+kết quả xử lý. Để phân biệt các tình huống này, hệ thống sử dụng mã yêu cầu khi tạo
+giao dịch và số phiên bản khi cập nhật dữ liệu. Riêng đối với thanh toán, mã giao dịch
+của ngân hàng giúp cửa hàng nhận biết một khoản tiền được thông báo nhiều lần.
+
+
+
+
+                                            17
+2.5 Dữ liệu phục vụ tư vấn
+    Mỗi sản phẩm cần có mã phân biệt, tên, nhóm, giá, số lượng có thể bán và thuộc
+tính mô tả. Trong các trường này, giá và tồn có thể so sánh bằng số. Loại da và thành
+phần được biểu diễn bằng chuỗi, vì vậy kết quả phụ thuộc quy ước nhập liệu. Chẳng
+hạn, “Water, Parfum” tạo hai phần tử khi tách bằng dấu phẩy. Nếu nhân viên dùng dấu
+chấm phẩy, bộ tách hiện tại sẽ đọc cả chuỗi thành một phần tử.
+
+2.5.1 Gợi ý từ hồ sơ đã lưu
+    Sau khi khách hàng lưu hồ sơ, hệ thống đối chiếu từng sản phẩm với ngân sách và
+danh sách thành phần cần tránh. Nếu khách đã chọn một danh mục cụ thể, hệ thống chỉ
+xét các sản phẩm thuộc danh mục đó. Với mỗi sản phẩm được đề xuất, khách hàng có
+thể xem lý do sản phẩm xuất hiện trong danh sách.
+
+2.5.2 Tìm hiểu da qua bảng hỏi
+    Đối với khách hàng chưa biết rõ loại da của mình, website cung cấp bảng hỏi về
+những biểu hiện thường gặp trên da. Sau khi có kết quả, khách có thể lựa chọn chụp ảnh
+để tham khảo thêm. Hệ thống kiểm tra độ sáng, độ nét và vị trí khuôn mặt trước khi gửi
+ảnh đến Roboflow. Việc gửi ảnh chỉ được thực hiện khi khách đồng ý [3].
+
+    Ở màn hình kết quả, website sử dụng nhãn loại da để tìm tối đa ba sản phẩm trong
+danh mục. Trong khi đó, chức năng gợi ý từ hồ sơ còn xét ngân sách và các thành phần
+khách muốn tránh. Sự khác biệt về dữ liệu đầu vào giải thích vì sao cùng một khách
+hàng có thể nhận được hai danh sách sản phẩm khác nhau.
+
+
+
+
+                                         18
+2.6 Đặc tả luồng mua hàng
+                 Bảng 2.3. Báo giá và xác nhận đơn hàng (UC11 và UC13)
+
+Thuộc tính          Đặc tả
+
+Tác nhân            Khách hàng hoặc khách vãng lai
+
+Tiền điều kiện      Có ít nhất một mặt hàng với số lượng hợp lệ và thông tin giao nhận cần
+                    thiết
+
+Kích hoạt           Người mua xác nhận giỏ hàng sau khi xem tổng tiền
+
+Luồng chính         Máy chủ đọc lại sản phẩm, kiểm tra tồn, tính ưu đãi và tổng tiền. Khi
+                    yêu cầu hợp lệ, hệ thống lưu đơn cùng các dòng hàng và cập nhật tồn
+                    trong giao dịch.
+
+Luồng thay thế      Nếu giá hoặc lượng có thể bán đã thay đổi, khách cần xem lại điều kiện
+                    mua. Nếu mất phản hồi, ứng dụng gửi lại cùng khóa yêu cầu.
+
+Hậu điều kiện       Có thể tra cứu đơn bằng quyền truy cập tương ứng. Dòng hàng có căn
+                    cứ tính giá tại thời điểm mua.
+
+     Giả sử cửa hàng chỉ còn một chai serum và hai khách hàng cùng xem báo giá. Cả
+hai đều có thể thấy sản phẩm còn hàng. Khi một khách hoàn tất việc đặt mua, hệ thống
+phải kiểm tra lại số lượng trước khi tiếp nhận đơn của khách còn lại. Vì vậy, bước quyết
+định số hàng có thể bán được thực hiện ngay trong giao dịch tạo đơn.
+
+2.6.1 Quyền nhận lại đơn khách
+     Khi khách vãng lai đặt hàng, hệ thống cấp cookie theo đơn. Sau khi đăng nhập trên
+trình duyệt còn cookie, khách có thể liên kết đơn với tài khoản. Quy trình này yêu cầu
+đồng thời phiên tài khoản và quyền truy cập đơn khách. Việc biết mã đơn chưa đủ căn
+cứ để chuyển lịch sử mua hàng.
+
+
+
+
+                                             19
+2.7 Thanh toán và đối soát
+     Khách hàng có thể thanh toán khi nhận hàng hoặc chuyển khoản qua SePay. Với
+phương thức thu tiền khi giao hàng, cửa hàng cần theo dõi thêm việc người giao nộp lại
+tiền. Với chuyển khoản, thông báo từ ngân hàng có thể đến sau khi khách đã rời trang
+thanh toán. Do đó, thời điểm khách trả tiền và thời điểm cửa hàng xác nhận khoản thu
+có thể khác nhau.
+
+                     Bảng 2.4. Xử lý thông báo chuyển khoản (UC17)
+
+Tình huống            Quyết định nghiệp vụ             Dữ liệu đối chiếu
+
+Đã thu đủ khi đơn còn Ghi nhận thanh toán theo luồng   Đơn, định danh giao dịch và số tiền
+hiệu lực              xác minh
+
+Chuyển thiếu          Theo dõi phần còn thiếu          Tổng phải thu và số tiền hợp lệ đã
+                                                       nhận
+
+Thông báo gửi lại     Đối chiếu định danh trước khi    Sự kiện đã lưu
+                      cộng tiền
+
+Tiền đến sau hủy      Đưa vào diện xử lý ngoại lệ      Thời điểm hủy, biên nhận và số
+                                                       tiền
+
+Khách báo đã trả      Tiếp nhận bằng chứng để xem      Khiếu nại, giao dịch và quyết định
+                      xét                              xử lý
+
+     Thời hạn giữ đơn trực tuyến mặc định là 30 phút và có thể cấu hình. Tại ranh giới
+hết hạn, tác vụ hủy và luồng xác nhận tiền có thể chạy đồng thời. Khóa trên đơn buộc
+thao tác đến sau đọc trạng thái đã được cập nhật. Trường hợp đơn đã hủy cần xử lý
+khoản tiền đến muộn mà vẫn bảo toàn lịch sử hủy.
+
+2.7.1 Đối soát thu hộ
+     Giả sử người giao hàng thu 180.000 đồng và cửa hàng kiểm nhận 150.000 đồng.
+Chênh lệch ban đầu là 30.000 đồng. Khi nhận thêm 30.000 đồng, số lũy kế là 180.000
+đồng. Nhập riêng 30.000 đồng vào trường lũy kế sẽ khiến hệ thống hiểu cửa hàng còn
+thiếu 150.000 đồng. Đây là lý do biểu mẫu cần thể hiện rõ đơn vị và ý nghĩa của số nhập.
+
+
+
+
+                                            20
+2.8 Giao hàng và trách nhiệm giữ kiện
+     Khi phân công giao hàng, người điều phối dựa vào khoảng thời gian đã hẹn với
+khách để tìm người có ca làm việc phù hợp. Từ lúc danh sách được hiển thị đến lúc
+người điều phối xác nhận, một nhân viên có thể vừa được duyệt nghỉ hoặc đã chạm hạn
+mức thu hộ. Hệ thống vì thế kiểm tra lại các điều kiện này trước khi lưu kết quả phân
+công [3].
+
+                Bảng 2.5. Bàn giao kiện hàng giữa hai người giao (UC25)
+
+Bước                  Chủ thể                        Bằng chứng và điều kiện chuyển
+                                                     tiếp
+
+1                     Quản trị viên                  Chọn người thay thế đủ điều kiện
+                                                     và ghi chỉ dẫn gặp mặt
+
+2                     Người đang giữ kiện            Xác nhận giao ra kèm ảnh
+
+3                     Người được chỉ định            Xác nhận đã nhận đúng kiện
+
+4                     Quản trị viên                  Kiểm tra lại điều kiện, hạn mức thu
+                                                     hộ và phê duyệt thay đổi
+
+Ngoại lệ              Quản trị viên                  Thu hồi yêu cầu sau khi xác minh
+                                                     người cũ còn giữ hoặc đã nhận lại
+                                                     kiện
+
+     Trong thời gian chuyển giao, thao tác giao hàng thông thường bị khóa. Nếu người
+thứ hai chưa xác nhận, bộ phận điều phối cần xem lịch sử bàn giao trước khi chỉ định
+lại. Việc tự động đưa kiện về kho trên phần mềm ngay sau một lần giao thất bại sẽ tạo
+ra chênh lệch giữa sổ và hiện vật.
+
+2.8.1 Phân biệt trả kiện và hoàn tồn
+     Một kiện hàng có thể được đưa về kho vì cửa hàng cần đổi người giao hoặc vì đơn
+đã bị hủy. Trong trường hợp đầu, khách vẫn chờ nhận hàng nên cửa hàng phải giữ
+nguyên phần hàng đã dành cho khách. Trong trường hợp thứ hai, nhân viên kiểm tra
+từng sản phẩm để xác định số lượng có thể bán lại.
+
+
+
+
+                                            21
+2.9 Đổi hàng và đánh giá sau mua
+       Sau khi nhận hàng và thanh toán đầy đủ, khách hàng có thể yêu cầu đổi từng sản
+phẩm trong đơn. Thời hạn mặc định là bảy ngày kể từ khi nhận sản phẩm. Nếu khách đã
+đổi một món và nhận được món thay thế, thời hạn của món mới được tính từ ngày giao
+thay. Vì vậy, các sản phẩm trong cùng một đơn có thể có ngày hết hạn đổi khác nhau
+[3].
+
+                     Bảng 2.6. Kiểm tra điều kiện đổi sản phẩm (UC31)
+
+Điều kiện            Kết quả xử lý
+
+Dòng gốc còn số      Dùng giá đơn vị đã lưu tại thời điểm mua
+lượng hợp lệ
+
+Món đã nhận qua      Chỉ rõ lần đổi nguồn để xác định lượng và hạn
+lần đổi trước
+
+Chọn hai sản phẩm    Hai mã khác nhau, tổng đơn giá hiện tại không vượt đơn giá món trả
+thay thế
+
+Từ chối sau khi đã   Theo dõi nghĩa vụ trả lại món đã nhận của khách
+lấy hàng
+
+Đã có yêu cầu bị từ Chính sách hiện tại chặn tạo thêm yêu cầu đổi cho đơn
+chối
+
+       Ví dụ, một chai đã mua với giá 180.000 đồng có thể được xem xét đổi sang hai món
+giá 100.000 và 80.000 đồng nếu thỏa các điều kiện còn lại. Khi giá món thứ hai tăng lên
+80.001 đồng, tổng giá trị vượt ngưỡng một đồng. Giá niêm yết mới của chai ban đầu
+không thay đổi căn cứ so sánh.
+
+2.10 Đánh giá và kiểm duyệt
+       Khách hàng đã mua và nhận sản phẩm có thể chia sẻ trải nghiệm của mình bằng
+cách chấm điểm và viết nhận xét. Hệ thống kiểm tra lịch sử mua hàng để xác định quyền
+đánh giá, sau đó tiếp nhận nội dung để kiểm duyệt trước khi hiển thị trên trang sản phẩm.
+
+
+
+
+                                             22
+                            Chương 3. THIẾT KẾ
+3.1 Kiến trúc tổng thể
+     Hình 3.1 trình bày các thành phần chính của website Mộc. Khi khách đặt hàng,
+trình duyệt gửi yêu cầu đến Next.js. Yêu cầu được chuyển tiếp đến Spring Boot để kiểm
+tra điều kiện mua và lưu giao dịch vào PostgreSQL. Đối với chức năng tìm hiểu da bằng
+ảnh, Next.js gọi dịch vụ Python để kiểm tra chất lượng ảnh trước khi thực hiện bước
+phân loại.
+
+
+
+
+                   Hình 3.1. Thành phần xử lý đơn hàng và đánh giá da
+
+     SePay gửi sự kiện thanh toán độc lập với phiên trình duyệt. Máy chủ lưu sự kiện
+phục vụ đối chiếu và kiểm tra giao dịch trước khi quyết định tác động lên đơn. Nếu
+khách đóng trang trong lúc chuyển khoản, mã giao dịch và đơn liên quan vẫn là căn cứ
+để bộ phận vận hành kiểm tra.
+
+3.1.1 Phân chia trách nhiệm
+     Có thể thấy rõ vai trò của từng thành phần qua thao tác thêm sản phẩm vào giỏ.
+Trình duyệt lưu số lượng khách đã chọn để khách tiện điều chỉnh. Đến khi khách xác
+nhận đặt hàng, dịch vụ xử lý đơn kiểm tra lại số lượng có thể bán và tính số tiền phải
+trả. Cơ sở dữ liệu lưu kết quả của lần mua và giúp ngăn việc ghi trùng khi trình duyệt
+gửi lại yêu cầu.
+
+
+
+
+                                          23
+3.2 Mô hình dữ liệu
+     Trong cơ sở dữ liệu, mỗi đơn hàng liên kết với các thông tin về sản phẩm, thanh
+toán và giao nhận. Do một đơn có thể gồm nhiều sản phẩm, hệ thống sử dụng bảng chi
+tiết đơn hàng để lưu số lượng và giá bán của từng món. Hình 3.2 thể hiện các mối quan
+hệ chính. Những bảng lưu lịch sử và hình ảnh minh chứng được lược bớt để người đọc
+dễ theo dõi.
+
+
+
+
+                      Hình 3.2. Quan hệ giữa các thực thể của đơn bán
+
+Thực thể               Dữ liệu cần giữ                  Mục đích
+
+shop_order             Chủ sở hữu, tổng tiền, trạng thái, Xác định phạm vi truy cập và kỳ
+                       mốc giao                           báo cáo
+
+order_item             Mã sản phẩm, tên, giá, lượng,    Tái hiện nội dung lúc đặt hàng
+                       giá vốn dòng
+
+order_delivery         Phân công, kết quả giao, tiền thu Truy trách nhiệm thực hiện
+                       hộ
+
+parcel_event           Hành động, người thực hiện,      Dựng lại diễn biến bàn giao
+                       thời gian
+
+order_exchange         Đơn nguồn và tiến trình đổi      Quản lý các lần xử lý sau mua
+
+order_exchange_line    Mặt hàng trả và hàng thay thế    Kiểm tra số lượng cùng giới hạn
+                                                        giá trị
+
+
+
+
+                                             24
+3.2.1 Mua hàng và quản lý lô
+     Đơn mua ghi nhà cung cấp, ngày đến hạn và các dòng dự kiến nhập. Khóa ghép
+của purchase_line gồm mã đơn mua và mã sản phẩm. Mỗi sản phẩm chỉ có một dòng
+trong cùng đơn mua. Khi nhận đủ hàng, hệ thống tạo phiếu nhập và liên kết với đơn
+mua. Ràng buộc duy nhất trên mã phiếu ngăn việc dùng một phiếu để xác nhận cho
+nhiều đơn [5].
+
+                         Bảng 3.1. Ràng buộc dữ liệu nhập hàng
+
+Bảng                  Ràng buộc                        Hệ quả
+
+purchase_order        Khóa yêu cầu duy nhất, khi hủy   Gửi lặp có thể nhận diện, tránh hủy
+                      chưa có phiếu nhận               nhầm phiếu đã nhận
+
+purchase_line         Lượng và đơn giá nhập dương      Giá trị dự kiến tính từ các dòng
+                                                       hợp lệ
+
+stock_lot             Hạn dùng sau ngày sản xuất,      Kiểm soát dữ liệu từng lô
+                      lượng không âm
+
+supplier_payment      Tham chiếu thanh toán duy nhất Nhiều lần chi cho một đơn có thể
+                                                     đối soát độc lập
+
+     Khi cùng một SKU về trong hai lô khác hạn, quy trình nhận trọn đơn yêu cầu tách
+đơn mua. Hạn chế này có ý nghĩa với mỹ phẩm vì cửa hàng phải biết chính xác lượng
+nào gần hết hạn. Gộp hai lô vào một ngày giả định sẽ làm sai căn cứ xuất kho.
+
+3.2.2 Kiểm kê
+     Giả sử sổ ghi 20 chai, nhân viên đếm được 19. Trong lúc nhập kết quả, một giao
+dịch bán đã làm số trên sổ giảm còn 19. Nếu tiếp tục trừ thêm một chai thì sổ chỉ còn
+18. Yêu cầu kiểm kê vì thế mang theo cả số trên sổ lúc bắt đầu và số đếm thực tế. Khi
+số dự kiến đã cũ, nhân viên cần đối chiếu lại các giao dịch xen giữa.
+
+
+
+
+                                           25
+3.3 Mô hình xử lý gợi ý
+     Gọi P là tập sản phẩm dịch vụ lấy từ kho dữ liệu, B là ngân sách, A là tập tên thành
+phần cần tránh, s là loại da và c là danh mục tùy chọn. Với sản phẩm x, ký hiệu I(x) là
+tập thành phần và S(x) là tập nhãn loại da. Hàm tách chuỗi chuyển chữ thường, tách theo
+dấu phẩy, bỏ khoảng trắng hai đầu và loại phần tử rỗng [4].
+
+                   Bảng 3.2. Thứ tự xử lý trong RecommendationService
+
+Bước                  Điều kiện hoặc phép tính        Hệ quả
+
+1                     Chưa chọn c hoặc nhóm của x     Thu hẹp tập sản phẩm
+                      bằng c
+
+2                     Tồn của x lớn hơn 0 và giá của x Chấp nhận giá bằng đúng ngân
+                      ≤B                               sách
+
+3                     I(x) ∩ A = ∅                    Loại khi trùng ít nhất một tên đã
+                                                      chuẩn hóa
+
+4                     Điểm = 10 + 60 × 1[s thuộc      Ứng viên nhận 10 hoặc 70 điểm
+                      S(x)]
+
+5                     Giữ điểm lớn hơn 10             Chỉ còn ứng viên khớp loại da
+
+6                     Điểm giảm dần, ID tăng dần      Lấy tối đa tám sản phẩm
+
+     Ký hiệu 1[điều kiện] bằng một khi điều kiện đúng và bằng không khi sai. Vì ngưỡng
+ở bước 5 loại mọi kết quả có 10 điểm, phép sắp xếp ở bước 6 tương đương sắp theo ID
+tăng dần trên tập hợp lệ. Chỉ thay trọng số 60 bằng một số dương khác sẽ giữ nguyên
+thứ tự. Muốn thay đổi thứ tự, cần một tiêu chí có giá trị khác nhau giữa các sản phẩm đã
+qua lọc.
+
+     Với n sản phẩm, m ứng viên đạt ngưỡng và L là tổng chiều dài chuỗi được xử lý,
+chi phí kỳ vọng khi dùng tập băm và sắp xếp so sánh là O(n + L + m log m). Giới hạn
+tám kết quả được áp dụng sau sắp xếp nên dịch vụ vẫn phải xét các ứng viên trước khi
+trả kết quả.
+
+
+
+
+                                            26
+3.4 Mô hình xử lý đơn hàng
+
+
+
+
+                    Hình 3.3. Trình tự tạo đơn và xử lý phản hồi bị mất
+
+     Đôi khi khách đã nhấn nút đặt hàng nhưng chưa nhận được mã đơn do mất kết nối.
+Lúc này, máy chủ có thể đã lưu đơn và trừ hàng trong kho. Khi trình duyệt gửi lại yêu
+cầu với cùng mã, hệ thống tìm đơn đã tạo trong phạm vi tài khoản hoặc phiên mua hàng
+của khách rồi trả lại kết quả ban đầu [2].
+
+3.4.1 Trạng thái song song
+
+Chiều theo dõi         Câu hỏi                          Ví dụ sau khi khách nhận hàng
+
+Đơn bán                Cam kết giao đã hoàn tất chưa?   Đã giao
+
+Thanh toán             Khách đã trả bao nhiêu?          Đã trả đủ 180.000 đồng
+
+Giữ kiện               Ai đang giữ hiện vật?            Đã chuyển cho khách
+
+Đối soát COD           Cửa hàng đã nhận bao nhiêu?      Mới kiểm nhận 150.000 đồng
+
+Hậu mãi                Món nào còn đủ điều kiện đổi?    Kiểm tra từng dòng theo thời điểm
+                                                        nhận
+
+     Ví dụ trên cho thấy một đơn đã giao xong vẫn có thể còn tiền thu hộ chưa nộp. Vì
+vậy, khi kiểm tra khoản tiền còn thiếu, quản trị viên cần đối chiếu thêm lịch sử nộp tiền
+của người giao.
+
+
+
+
+                                               27
+3.4.2 Phân trang lịch sử đơn
+     Khi khách sắp xếp theo tổng tiền giảm dần, hệ thống dùng cặp giá trị (tổng tiền, mã
+đơn) theo cùng chiều. Giả sử bốn đơn có mã 103, 102, 101, 104 và tổng tiền lần lượt là
+180.000, 180.000, 180.000, 100.000 đồng. Trang đầu có hai dòng và kết thúc tại mã 102.
+Trang kế tiếp cần trả mã 101 trước mã 104 dù mã 104 lớn hơn 102.
+
+                      Bảng 3.3. So sánh điều kiện lấy trang tiếp theo
+
+Điều kiện             Kết quả trên ví dụ               Nhận xét
+
+Tổng tiền nhỏ hơn     104                              Bỏ sót mã 101
+180.000
+
+ID nhỏ hơn 102        101                              Bỏ sót mã 104
+
+Cặp (tổng, ID) nhỏ    101, 104                         Giữ đủ đơn bằng giá và đơn giá
+hơn (180.000, 102)                                     thấp hơn
+
+     Trong lớp OrderFilters, phương thức appendPage sử dụng hai tham số before và
+beforeTotal để xác định mã đơn và tổng tiền của dòng cuối trang trước. Nếu yêu cầu sắp
+xếp theo giá có mã đơn nhưng thiếu tổng tiền, máy chủ sẽ báo lỗi. Khi thử chức năng
+này, người dùng cần đăng nhập trước để yêu cầu được chuyển đến bước kiểm tra phân
+trang.
+
+3.4.3 Xác thực và phân quyền
+     Sau đăng nhập, máy chủ gửi JWT trong cookie MOC_AUTH có thuộc tính
+HttpOnly. AuthFilter đọc cookie và chuyển cho dịch vụ xác thực. Máy chủ kiểm tra chữ
+ký, tra phiên bằng giá trị băm và sử dụng quyền hiện tại của tài khoản. Phiên hết hiệu
+lực sau 60 phút không hoạt động hoặc tối đa bảy ngày từ khi cấp [3].
+
+     Xác thực chỉ xác định chủ thể gửi yêu cầu. Với đường dẫn chi tiết, máy chủ còn
+cần đối chiếu chủ sở hữu hoặc người được phân công. Với thao tác thay đổi dữ liệu dựa
+trên cookie, cơ chế CSRF kiểm tra yêu cầu phát sinh trong ngữ cảnh hợp lệ.
+
+
+
+
+                                            28
+3.5 Thiết kế bảng lương và báo cáo tài chính
+    Cách tính tiền lương phụ thuộc vào hình thức trả lương đã thỏa thuận. Với lương
+cố định, nhân viên hưởng mức lương cơ sở. Với lương tháng, hệ thống tính theo tỷ lệ
+giữa số phút được ghi nhận và số phút phải làm trong tháng. Với lương ngày, tỷ lệ này
+được tính riêng cho từng ngày. Riêng lương giờ được xác định bằng cách quy đổi số
+phút làm việc theo đơn giá một giờ. Tiền làm thêm chỉ tính trên số phút thực tế đã được
+duyệt.
+
+    Một nhân viên có ca từ 08 giờ đến 16 giờ, vào lúc 08 giờ 30 và ra lúc 16 giờ 30.
+Phần giao giữa khoảng làm thực tế và ca là 450 phút. Với 60.000 đồng mỗi giờ, phần
+trong ca là 450.000 đồng. Ba mươi phút sau ca được ghi nhận riêng, chờ quyết định
+duyệt. Nếu cộng toàn bộ tám giờ ngay từ đầu, tiền trong ca sẽ cao hơn 30.000 đồng.
+
+3.5.1 Căn cứ ghi nhận
+
+Chỉ tiêu             Mốc và căn cứ tính
+
+Doanh thu quản trị   Đơn đã giao trong tháng, có xét số thực thu và phần hoàn của giao dịch
+                     VA liên quan
+
+Giá vốn              Cộng giá vốn dòng đã lưu. Khi thiếu, dùng giá vốn hiện tại nhân số
+                     lượng và đếm dòng ước tính
+
+Tiền lương           Tổng tiền theo bảng lương kỳ đang xem, theo dõi riêng phần chưa chi
+
+Chi phí vận hành     Khoản phát sinh theo ngày trong tháng
+
+Nợ nhà cung cấp và Số dư tại thời điểm truy vấn
+COD
+
+    FinanceController xác định tháng bằng khoảng từ đầu ngày đầu tháng đến trước
+đầu tháng sau theo giờ Việt Nam. Cách dùng khoảng nửa mở đảm bảo giao dịch đúng
+00 giờ đầu tháng chỉ thuộc một kỳ. Lợi nhuận ở đây là chỉ tiêu quản trị ước tính. Khoản
+hao hụt hay phí phát sinh ngoài công thức cần được ghi nhận theo nghiệp vụ chi phí.
+
+
+
+
+                                              29
+3.6 Hệ thống màn hình
+    Trong các đường dẫn của Mộc, [id] là mã bản ghi cần tra cứu [6].
+
+                              Bảng 3.4. Màn hình theo nhiệm vụ
+
+Màn hình           Đường dẫn                          Quyết định tại màn hình
+
+Tìm hiểu da        /skin-assessment                   Trả lời bảng hỏi, lựa chọn dùng ảnh
+
+Hồ sơ              /profile                           Lưu tiêu chí và xem lý do gợi ý
+
+Sản phẩm           /products/[id]                     Đọc thông tin và chọn mua
+
+Giỏ hàng           /cart                              Xác nhận số lượng, địa chỉ và
+                                                      thanh toán
+
+Đơn cá nhân        /orders/[id]                       Kiểm tra trạng thái, xử lý sau mua
+
+Đơn vãng lai       /guest-order/[id]                  Tra cứu theo quyền riêng của đơn
+
+Điều phối          /admin/deliveries                  Theo dõi công việc giao hàng
+
+Đổi hàng           /admin/exchanges/[id]              Đối chiếu yêu cầu và từng chặng
+
+Giao hàng          /shipper/deliveries/[id]           Cập nhật tác nghiệp theo phân công
+
+Nhận hàng đổi      /shipper/returns                   Xem công việc lấy và giao thay thế
+
+Lương              /admin/shipper-payroll             Kiểm tra dữ liệu công và thanh
+                                                      toán
+
+Lương cá nhân      /staff/payroll                     Đối chiếu khoản được nhận
+
+
+
+
+                                              30
+3.7 Mô hình ca sử dụng và trình tự nghiệp vụ
+     Các sơ đồ sau đây mô tả những công việc mà từng nhóm người dùng thực hiện trên
+Mộc. Để theo dõi một nghiệp vụ, người đọc có thể bắt đầu từ sơ đồ ca sử dụng rồi xem
+trình tự xử lý theo chiều từ trên xuống. Trong sơ đồ tuần tự, khung alt thể hiện các trường
+hợp có thể xảy ra, còn mũi tên nét đứt biểu thị kết quả trả về. Mã ca kiểm thử ở cuối mỗi
+phần dùng để tra cứu tiêu chí tương ứng trong phụ lục C.
+
+3.7.1 Danh tính và truy cập
+
+
+
+
+                    Hình 3.4. Ca sử dụng của nhóm danh tính và truy cập
+
+     Khi khách đăng nhập, hệ thống xác định tài khoản rồi mới xét quyền trên đối tượng
+cụ thể. Bản ghi thông báo và đơn hàng đều có phạm vi người nhận riêng. Hai người có
+cùng vai trò khách hàng vẫn có thể nhận kết quả khác nhau khi mở cùng một đường dẫn.
+
+
+
+
+                                            31
+UC01. Đăng ký tài khoản
+    Để tạo tài khoản mua hàng, khách hàng nhập họ tên, địa chỉ email và mật khẩu. Hệ
+thống kiểm tra thông tin vừa nhập, sau đó tạo tài khoản và đăng nhập cho khách nếu địa
+chỉ email chưa được sử dụng.
+
+
+
+
+                 Hình 3.5. Trình tự xử lý của UC01 (Phụ lục C, ca TK-01)
+
+    Sau khi đăng ký, khách hàng có thể tải lại trang để kiểm tra tên hiển thị. Nếu hai
+người cùng đăng ký bằng một địa chỉ email, hệ thống chỉ được tạo một tài khoản.
+
+
+
+
+                                           32
+UC02. Đăng nhập và cấp phiên
+    Khi đăng nhập thành công, khách hàng có thể xem lại những đơn đã mua trong các
+lần truy cập trước. Hệ thống duy trì phiên đăng nhập để khách tiếp tục sử dụng các chức
+năng cá nhân mà không phải nhập lại mật khẩu ở từng trang.
+
+
+
+
+                  Hình 3.6. Trình tự xử lý của UC02 (Phụ lục C, ca TK-07)
+
+    Khi khách đăng xuất, máy chủ thu hồi phiên vừa sử dụng. Nếu khách mở lại đường
+dẫn đến lịch sử mua hàng, hệ thống sẽ yêu cầu đăng nhập.
+
+
+
+
+                                            33
+UC03. Đặt lại mật khẩu
+    Khách hàng quên mật khẩu có thể yêu cầu hệ thống gửi đường dẫn đặt lại mật khẩu
+qua email. Để bảo vệ thông tin tài khoản, website hiển thị cùng một nội dung phản hồi
+cho cả địa chỉ đã đăng ký và địa chỉ chưa đăng ký.
+
+
+
+
+                  Hình 3.7. Trình tự xử lý của UC03 (Phụ lục C, ca TK-12)
+
+    Đường dẫn chỉ sử dụng được một lần trong vòng 30 phút. Sau khi đổi mật khẩu
+thành công, khách hàng phải đăng nhập lại trên các thiết bị đã mở phiên trước đó.
+
+
+
+
+                                            34
+UC04. Kiểm soát quyền quản trị
+     Sau khi xác định người dùng đang đăng nhập, hệ thống kiểm tra xem tài khoản đó
+có quyền thực hiện chức năng được yêu cầu hay không. Chẳng hạn, khách hàng được
+xem đơn đã mua nhưng không được xem báo cáo tài chính của cửa hàng.
+
+
+
+
+                  Hình 3.8. Trình tự xử lý của UC04 (Phụ lục C, ca PQ-02)
+
+     Để kiểm tra việc phân quyền, người thử đăng nhập bằng tài khoản khách hàng rồi
+truy cập trực tiếp địa chỉ của báo cáo. Máy chủ phải từ chối yêu cầu trước khi trả về số
+liệu nội bộ.
+
+
+
+
+                                            35
+UC14. Tra cứu đơn cá nhân
+     Trong mục lịch sử mua hàng, khách hàng có thể mở từng đơn để xem lại sản phẩm,
+giá mua và tình trạng giao nhận. Trước khi trả về chi tiết, hệ thống đối chiếu tài khoản
+đang đăng nhập với chủ sở hữu của đơn.
+
+
+
+
+                      Hình 3.9. Trình tự xử lý của UC14 (Phụ lục C, ca DS-01)
+
+     Ví dụ, nếu Bình Minh mở đường dẫn đến đơn hàng của Hà An, hệ thống phải từ
+chối hiển thị nội dung. Quy tắc này cũng áp dụng khi người dùng nhập trực tiếp mã đơn
+trên thanh địa chỉ.
+
+
+
+
+                                                36
+UC48. Đọc thông báo cá nhân
+     Người dùng mở thông báo để xem nội dung và truy cập công việc liên quan. Hệ
+thống kiểm tra thông báo có thuộc hộp thư của người đang đăng nhập hay không rồi cập
+nhật trạng thái đã đọc.
+
+
+
+
+                  Hình 3.10. Trình tự xử lý của UC48 (Phụ lục C, ca TB-06)
+
+     Khi cùng một thông báo được mở trên hai thiết bị, số thông báo chưa đọc chỉ giảm
+một lần. Quyền xem đơn hoặc nhiệm vụ liên quan vẫn được kiểm tra lại khi người dùng
+mở liên kết.
+
+
+
+
+                                            37
+3.7.2 Tìm kiếm và tư vấn
+
+
+
+
+                    Hình 3.11. Ca sử dụng của nhóm tìm kiếm và tư vấn
+
+    Bảng hỏi dành cho người chưa xác định được loại da. Với khách đã có hồ sơ, ngân
+sách và thành phần cần tránh tham gia trực tiếp vào phép lọc. Kết quả gợi ý chuyển sang
+giỏ khi người mua tự chọn số lượng. Từ thời điểm đó, giao dịch chịu quy tắc kiểm tra
+giá và tồn như mọi sản phẩm khác.
+
+
+
+
+                                           38
+UC05. Tra cứu danh mục
+     Khi đã biết loại sản phẩm cần mua, khách hàng có thể kết hợp từ khóa với các điều
+kiện như danh mục và khoảng giá. Website chỉ hiển thị những sản phẩm đáp ứng đồng
+thời các điều kiện đã chọn.
+
+
+
+
+                 Hình 3.12. Trình tự xử lý của UC05 (Phụ lục C, ca QC-01)
+
+     Mỗi khi khách thay đổi bộ lọc, danh sách được hiển thị lại từ trang đầu. Cách xử lý
+này đặc biệt cần thiết khi kết quả mới có ít trang hơn danh sách trước.
+
+
+
+
+                                           39
+UC06. Đánh giá bằng bảng hỏi
+     Đối với khách hàng chưa xác định được loại da, Mộc cung cấp một bảng hỏi về
+những biểu hiện thường gặp ở vùng chữ T và hai bên má. Dựa vào câu trả lời của khách,
+hệ thống xác định nhóm da để tìm các sản phẩm có nhãn tương ứng.
+
+
+
+
+                 Hình 3.13. Trình tự xử lý của UC06 (Phụ lục C, ca DA-01)
+
+     Khách có thể trả lời bảng hỏi ngay trên website mà không cần đăng nhập hay gửi
+ảnh. Nếu các câu trả lời chưa đủ để xác định loại da, hệ thống thông báo cho khách biết.
+
+
+
+
+                                           40
+UC07. Phân loại ảnh tự nguyện
+    Sau khi hoàn thành bảng hỏi, khách hàng có thể sử dụng thêm hình ảnh để tham
+khảo kết quả phân loại da. Hệ thống kiểm tra chất lượng ảnh và chỉ gửi ảnh đến dịch vụ
+phân loại khi khách đã đồng ý.
+
+
+
+
+                 Hình 3.14. Trình tự xử lý của UC07 (Phụ lục C, ca DA-04)
+
+    Chẳng hạn, ảnh có nhiều khuôn mặt khiến hệ thống khó xác định người cần phân
+tích. Trong trường hợp này, website hướng dẫn khách chụp lại. Nếu dịch vụ trả về nhiều
+nhãn, hệ thống ghi nhận kết quả chưa xác định.
+
+
+
+
+                                           41
+UC08. Gợi ý từ hồ sơ
+     Khách hàng đã có tài khoản có thể lưu loại da, ngân sách và những thành phần
+muốn tránh. Dựa trên hồ sơ này, hệ thống lọc các sản phẩm còn hàng, kiểm tra giá bán
+và đối chiếu thông tin trên nhãn trước khi đưa ra gợi ý.
+
+
+
+
+                 Hình 3.15. Trình tự xử lý của UC08 (Phụ lục C, ca DA-07)
+
+     Ví dụ, với ngân sách 180.000 đồng, khách vẫn có thể nhận được gợi ý về một chai
+serum có giá đúng 180.000 đồng. Nếu danh sách thành phần của chai đó có tên trùng
+với tên khách muốn tránh, hệ thống sẽ loại sản phẩm khỏi kết quả.
+
+
+
+
+                                           42
+UC09. Quản lý giỏ hàng
+     Giỏ hàng giúp khách lưu lại các sản phẩm đang cân nhắc và điều chỉnh số lượng
+trước khi đặt mua. Mỗi khi khách thay đổi số lượng hoặc xóa một mặt hàng, website
+tính lại số tiền tạm tính.
+
+
+
+
+                   Hình 3.16. Trình tự xử lý của UC09 (Phụ lục C, ca GH-01)
+
+     Với hai chai Serum Mây giá 180.000 đồng mỗi chai và một chai Serum Nắng giá
+100.000 đồng, giỏ hàng có giá trị 460.000 đồng. Khi tải lại trang trên cùng trình duyệt,
+khách vẫn thấy hai mặt hàng với số lượng đã chọn.
+
+
+
+
+                                             43
+UC10. Chọn địa chỉ nhận hàng
+    Đối với khách hàng đã lưu thông tin giao nhận, website điền sẵn địa chỉ để khách
+kiểm tra trước khi đặt đơn. Nếu chọn nhận hàng ở một địa chỉ khác, khách có thể điều
+chỉnh thông tin ngay tại bước này.
+
+
+
+
+                 Hình 3.17. Trình tự xử lý của UC10 (Phụ lục C, ca GH-05)
+
+    Chẳng hạn, khi khách chuyển địa chỉ từ Thành phố Hồ Chí Minh sang Đà Nẵng,
+hệ thống cần cập nhật cả khu vực giao và thời gian dự kiến. Những đơn đã đặt trước đó
+vẫn giữ địa chỉ mà khách xác nhận khi mua.
+
+
+
+
+                                           44
+3.7.3 Giỏ hàng và giao dịch
+
+
+
+
+                  Hình 3.18. Ca sử dụng của nhóm giỏ hàng và giao dịch
+
+    Khi người mua xác nhận báo giá, quyền quyết định chuyển từ trình duyệt sang dịch
+vụ đặt hàng. Người mua và SePay tác động lên cùng đơn ở những thời điểm độc lập. Sự
+kiện chuyển khoản được đối chiếu ngay cả khi người dùng đã đóng trang.
+
+
+
+
+                                          45
+UC11. Báo giá giỏ hàng
+     Trước khi khách xác nhận đặt hàng, máy chủ kiểm tra lại giá bán và số lượng còn
+trong kho. Dựa vào các mặt hàng đã chọn, địa chỉ giao và ưu đãi đủ điều kiện áp dụng,
+hệ thống trả về số tiền khách cần thanh toán.
+
+
+
+
+                 Hình 3.19. Trình tự xử lý của UC11 (Phụ lục C, ca DH-01)
+
+     Ở bước này, khách vẫn có thể quay lại giỏ hàng để thay đổi lựa chọn. Vì cửa hàng
+chưa giữ hàng cho khách, số lượng có thể bán cần được kiểm tra lại khi tạo đơn.
+
+
+
+
+                                           46
+UC12. Áp dụng khuyến mãi
+     Khi khách nhập mã giảm giá, hệ thống kiểm tra thời gian áp dụng, số lượt còn lại
+và giá trị tối thiểu của đơn. Nếu mã hợp lệ, khách có thể xem ngay khoản được giảm
+trước khi xác nhận mua.
+
+
+
+
+                 Hình 3.20. Trình tự xử lý của UC12 (Phụ lục C, ca KM-01)
+
+     Chẳng hạn, mã QA10 giảm 10% cho đơn trị giá 460.000 đồng. Theo tỷ lệ này,
+khách được giảm 46.000 đồng. Tuy nhiên, do chương trình giới hạn mức giảm ở 30.000
+đồng, số tiền thực tế khách phải trả là 430.000 đồng.
+
+
+
+
+                                           47
+UC13. Ghi nhận đơn bán
+    Sau khi khách xác nhận mua hàng, hệ thống kiểm tra lại báo giá và lưu thông tin
+đơn cùng các sản phẩm đã chọn. Việc tạo đơn và cập nhật tồn kho được thực hiện trong
+cùng một giao dịch để tránh tình trạng kho đã trừ hàng nhưng khách lại chưa có đơn.
+
+
+
+
+                 Hình 3.21. Trình tự xử lý của UC13 (Phụ lục C, ca DH-02)
+
+    Nếu mất kết nối ngay sau khi máy chủ lưu đơn, trình duyệt có thể gửi lại yêu cầu
+với cùng mã giao dịch. Khi nhận ra yêu cầu cũ, máy chủ trả về đơn đã tạo và giữ nguyên
+số lượng trong kho.
+
+
+
+
+                                           48
+UC15. Phân trang theo giá
+     Khi khách sắp xếp lịch sử mua hàng theo giá, nhiều đơn có thể có cùng tổng tiền.
+Để xác định vị trí bắt đầu của trang tiếp theo, hệ thống dùng cả tổng tiền và mã của đơn
+cuối cùng trên trang hiện tại.
+
+
+
+
+                  Hình 3.22. Trình tự xử lý của UC15 (Phụ lục C, ca DS-03)
+
+     Giả sử ba đơn có cùng giá 180.000 đồng và trang đầu chỉ hiển thị hai đơn. Khi
+chuyển trang, khách vẫn phải thấy đơn thứ ba trước các đơn có giá thấp hơn. Mục 3.4.2
+trình bày cụ thể điều kiện truy vấn này.
+
+
+
+
+                                            49
+UC16. Khởi tạo thanh toán SePay
+     Khi người mua chọn chuyển khoản qua SePay, hệ thống kiểm tra đơn còn hiệu lực
+và xác định số tiền cần thanh toán. Khách hàng nhận được thông tin chuyển khoản tương
+ứng với đơn vừa đặt.
+
+
+
+
+                  Hình 3.23. Trình tự xử lý của UC16 (Phụ lục C, ca TT-03)
+
+     Tại thời điểm hiển thị hướng dẫn chuyển tiền, đơn vẫn đang chờ thanh toán. Hệ
+thống chỉ cập nhật kết quả thu tiền sau khi đối chiếu giao dịch với thông tin của đơn.
+
+
+
+
+                                            50
+UC17. Đối soát khi hết hạn
+    Thông báo chuyển tiền có thể đến đúng lúc hệ thống đang xử lý một đơn quá hạn
+thanh toán. Để hai thao tác không đưa ra hai kết quả trái ngược nhau, hệ thống lần lượt
+xử lý các yêu cầu trên cùng một đơn.
+
+
+
+
+                 Hình 3.24. Trình tự xử lý của UC17 (Phụ lục C, ca PH-02)
+
+    Nếu đơn đã bị hủy trước khi giao dịch được ghi nhận, cửa hàng vẫn phải đối soát
+khoản tiền vừa nhận. Tự động mở lại đơn trong trường hợp này có thể khiến cửa hàng
+thiếu hàng để giao vì sản phẩm đã được bán cho khách khác.
+
+
+
+
+                                           51
+3.7.4 Điều phối đơn bán
+
+
+
+
+                    Hình 3.25. Ca sử dụng của nhóm điều phối đơn bán
+
+     Đơn đã xác nhận cần được điều phối theo lịch. Trước lúc lấy kiện, cửa hàng vẫn
+kiểm soát hiện vật tại kho. Sau lúc lấy, mọi quyết định hủy hay giao lại phải xét đến vị
+trí của kiện và người chịu trách nhiệm.
+
+
+
+
+                                          52
+UC18. Hủy đơn của khách
+     Khi khách đề nghị hủy đơn, hệ thống kiểm tra quyền sở hữu, hình thức thanh toán
+và tình trạng giao hàng. Nếu đơn còn đủ điều kiện, hệ thống ghi nhận việc hủy và xử lý
+số lượng hàng đã dành cho đơn đó.
+
+
+
+
+                 Hình 3.26. Trình tự xử lý của UC18 (Phụ lục C, ca HU-01)
+
+     Chẳng hạn, sau khi khách đặt một chai serum, số lượng có thể bán giảm từ 20 xuống
+19. Khi khách hủy đơn hợp lệ trước lúc giao, số lượng trở lại 20 chai và giữ nguyên ngay
+cả khi khách gửi lại yêu cầu.
+
+
+
+
+                                           53
+UC19. Kiểm hàng trả về sau hủy
+     Đối với đơn đã rời kho, nhân viên cần kiểm tra tình trạng từng sản phẩm khi nhận
+lại hàng. Kết quả kiểm nhận cho biết cửa hàng thực sự nhận về bao nhiêu sản phẩm và
+trong số đó có bao nhiêu sản phẩm còn có thể bán.
+
+
+
+
+                 Hình 3.27. Trình tự xử lý của UC19 (Phụ lục C, ca HU-09)
+
+     Nếu kho nhận lại ba chai serum nhưng một chai đã vỡ, nhân viên chỉ được cộng
+hai chai vào lượng có thể bán. Lý do hư hỏng cần được lưu cùng kết quả kiểm nhận để
+thuận tiện khi kiểm kê.
+
+
+
+
+                                           54
+UC20. Phân công giao hàng
+    Căn cứ vào khoảng thời gian đã hẹn với khách, người điều phối tìm người giao
+hàng có lịch làm việc phù hợp. Hệ thống kiểm tra hồ sơ nhân sự, ca làm việc và hạn mức
+thu hộ của người được chọn.
+
+
+
+
+                 Hình 3.28. Trình tự xử lý của UC20 (Phụ lục C, ca PG-01)
+
+    Ví dụ, nếu cửa hàng hẹn giao trong ba ngày liên tiếp, người được phân công phải
+có ca phù hợp ở từng ngày. Hệ thống kiểm tra lại lịch lúc lưu để tránh giao việc cho
+người vừa được duyệt nghỉ.
+
+
+
+
+                                           55
+UC21. Nhận kiện tại kho
+     Khi đến kho, người giao hàng mở công việc được phân và xác nhận nhận kiện. Hệ
+thống kiểm tra lại người phụ trách và điều kiện nhận hàng trước khi ghi nhận thời điểm
+bắt đầu giao.
+
+
+
+
+                   Hình 3.29. Trình tự xử lý của UC21 (Phụ lục C, ca VC-01)
+
+     Kể từ thời điểm này, cửa hàng có thể xác định ai đang giữ kiện hàng. Trường hợp
+người được phân công không thể đến lấy hàng cần được phân biệt với sự cố xảy ra khi
+hàng đã rời kho.
+
+
+
+
+                                             56
+UC22. Hoàn tất giao hàng COD
+     Đối với đơn thanh toán khi nhận hàng, người giao kiểm tra số tiền phải thu, nhận
+tiền từ khách và gửi ảnh xác nhận đã giao. Hệ thống đối chiếu khoản tiền vừa nhập với
+số tiền còn phải thanh toán trên đơn.
+
+
+
+
+                 Hình 3.30. Trình tự xử lý của UC22 (Phụ lục C, ca VC-02)
+
+     Ví dụ, khi khách trả đủ 180.000 đồng, đơn được ghi nhận đã giao và người giao có
+trách nhiệm nộp lại 180.000 đồng cho cửa hàng. Khoản tiền này tiếp tục được theo dõi
+cho đến khi cửa hàng xác nhận đã nhận đủ.
+
+
+
+
+                                           57
+UC23. Hẹn giao lại
+     Nếu khách chưa thể nhận hàng vào ngày đã hẹn, người giao ghi nhận lý do và ngày
+khách đề nghị giao lại. Hệ thống cập nhật lịch làm việc để người giao tiếp tục thực hiện
+đơn vào ngày mới.
+
+
+
+
+                 Hình 3.31. Trình tự xử lý của UC23 (Phụ lục C, ca VC-13)
+
+     Lịch giao mới phục vụ việc điều phối, còn ngày hẹn ban đầu vẫn được lưu để xét
+chính sách giao trễ. Trong thời gian chờ, hệ thống tiếp tục ghi nhận người đang giữ kiện.
+
+
+
+
+                                           58
+3.7.5 Bảo quản kiện và thu hộ
+
+
+
+
+                  Hình 3.32. Ca sử dụng của nhóm bảo quản kiện và thu hộ
+
+     Tiền và hàng có thể chuyển giao ở hai thời điểm khác nhau. Một người đã trả kiện
+về kho vẫn có thể đang giữ tiền của đơn khác. Quản trị viên cần đối chiếu theo từng mã
+đơn, tránh dùng số dư của người giao để suy luận vị trí của kiện.
+
+
+
+
+                                           59
+UC24. Trả kiện đang giao về kho
+     Khi cần đổi người giao, điều phối viên có thể yêu cầu đưa kiện hàng trở về kho.
+Người giao xác nhận đã trả hàng, sau đó nhân viên kho kiểm tra kiện và xác nhận đã
+nhận lại.
+
+
+
+
+                Hình 3.33. Trình tự xử lý của UC24 (Phụ lục C, ca KH-01)
+
+     Sau khi kho kiểm nhận, điều phối viên có thể phân công người khác. Do khách vẫn
+chờ nhận đơn, số hàng trong kiện tiếp tục được dành cho khách và chưa được bán cho
+người khác.
+
+
+
+
+                                          60
+UC25. Bàn giao trực tiếp
+    Trong trường hợp hai người giao có thể gặp nhau trên đường, quản trị viên chỉ định
+người nhận thay và ghi rõ địa điểm bàn giao. Người đang giữ kiện gửi ảnh xác nhận đã
+giao ra, sau đó người nhận xác nhận đã nhận kiện.
+
+
+
+
+                 Hình 3.34. Trình tự xử lý của UC25 (Phụ lục C, ca KH-03)
+
+    Trước khi duyệt, quản trị viên kiểm tra lại điều kiện của người nhận. Khi việc
+chuyển giao hoàn tất, người mới tiếp tục giao đơn và người cũ không còn quyền cập
+nhật chặng giao đó.
+
+
+
+
+                                           61
+UC26. Xử lý thất lạc kiện
+      Khi nhận tin kiện hàng bị thất lạc, quản trị viên ghi nhận sự cố và tạm dừng việc
+giao. Lịch sử bàn giao giúp cửa hàng xác định người giữ kiện gần nhất để phối hợp tìm
+lại hàng.
+
+
+
+
+                  Hình 3.35. Trình tự xử lý của UC26 (Phụ lục C, ca KH-10)
+
+      Nếu tìm lại được kiện, cửa hàng cần kiểm tra hiện vật trước khi tiếp tục xử lý. Việc
+xác định trách nhiệm của từng cá nhân được xem xét riêng dựa trên bằng chứng về sự
+cố.
+
+
+
+
+                                            62
+UC27. Nộp tiền thu hộ
+    Sau khi thu tiền của khách, người giao nộp lại tiền cho cửa hàng và khai báo khoản
+đã nộp trên hệ thống. Quản trị viên sử dụng thông tin này để kiểm tra số tiền thực nhận
+theo từng đơn.
+
+
+
+
+                 Hình 3.36. Trình tự xử lý của UC27 (Phụ lục C, ca CO-01)
+
+    Trong thời gian chờ kiểm nhận, người giao có thể theo dõi khoản vừa khai báo.
+Thời điểm khai nộp và thời điểm cửa hàng xác nhận được lưu riêng để xác định bên
+đang xử lý.
+
+
+
+
+                                           63
+UC28. Bù chênh lệch thu hộ
+     Khi số tiền cửa hàng nhận được thấp hơn số người giao đã thu, quản trị viên ghi
+nhận khoản chênh lệch. Sau mỗi lần nộp bổ sung, quản trị viên cập nhật tổng số tiền cửa
+hàng đã nhận cho đơn đó.
+
+
+
+
+                 Hình 3.37. Trình tự xử lý của UC28 (Phụ lục C, ca CO-04)
+
+     Chẳng hạn, khách đã trả 180.000 đồng nhưng cửa hàng mới nhận 150.000 đồng.
+Khi người giao nộp thêm 30.000 đồng, quản trị viên ghi nhận tổng số đã nhận là 180.000
+đồng để kết thúc đối soát.
+
+
+
+
+                                           64
+UC29. Xử lý báo đã chuyển tiền
+     Khách hàng đã chuyển khoản nhưng vẫn thấy đơn ở trạng thái chờ thanh toán có
+thể gửi yêu cầu kiểm tra kèm bằng chứng. Hệ thống tiếp nhận yêu cầu và thông báo cho
+bộ phận phụ trách.
+
+
+
+
+                 Hình 3.38. Trình tự xử lý của UC29 (Phụ lục C, ca KN-02)
+
+     Quản trị viên đối chiếu số tiền, mã giao dịch và thông tin người nhận trước khi xác
+nhận đã thu tiền. Trong lúc chờ xác minh, khách có thể theo dõi tình trạng xử lý ngay
+trên đơn.
+
+
+
+
+                                           65
+3.7.6 Hoàn tiền và đổi hàng
+
+
+
+
+                  Hình 3.39. Ca sử dụng của nhóm hoàn tiền và đổi hàng
+
+    Đổi hàng phát sinh hai chiều vận chuyển. Mỗi chiều có thể giao cho một người
+khác nhau và cần bằng chứng riêng. Khoản hoàn tiền được xét theo số đã thu và lịch sử
+hoàn. Việc chuyển trả hiện vật cho khách vẫn cần được theo dõi độc lập.
+
+
+
+
+                                          66
+UC30. Hoàn theo tài khoản khách
+    Khi cửa hàng cần hoàn tiền bằng hình thức chuyển khoản thủ công, khách bổ sung
+thông tin tài khoản nhận tiền theo yêu cầu. Quản trị viên kiểm tra số tiền phải hoàn và
+những lần hoàn trước đó rồi thực hiện chuyển khoản.
+
+
+
+
+                  Hình 3.40. Trình tự xử lý của UC30 (Phụ lục C, ca KN-13)
+
+    Sau khi chuyển tiền, quản trị viên lưu chứng từ để khách đối chiếu. Hệ thống cần
+ngăn việc hoàn thêm cho khoản đã được hoàn đủ và giới hạn quyền xem thông tin ngân
+hàng của khách.
+
+
+
+
+                                            67
+UC31. Lập yêu cầu đổi sản phẩm
+    Khách hàng chọn sản phẩm muốn đổi trong đơn đã nhận và đề xuất một hoặc hai
+sản phẩm thay thế. Hệ thống kiểm tra thời hạn đổi, số lượng còn được đổi và giá mua đã
+lưu trên dòng hàng ban đầu.
+
+
+
+
+                 Hình 3.41. Trình tự xử lý của UC31 (Phụ lục C, ca DO-01)
+
+    Ví dụ, khách có thể đề nghị đổi một chai serum đã mua với giá 180.000 đồng lấy
+hai sản phẩm có giá lần lượt là 100.000 và 80.000 đồng. Nếu tổng giá của hai món vượt
+180.000 đồng, khách cần chọn lại.
+
+
+
+
+                                           68
+UC32. Duyệt và giữ hàng thay
+    Khi quản trị viên duyệt yêu cầu đổi, hệ thống kiểm tra lại số lượng của từng món
+thay thế. Nếu còn đủ hàng, cửa hàng dành số lượng tương ứng cho khách và chuyển
+sang bước thu hồi sản phẩm cũ.
+
+
+
+
+                Hình 3.42. Trình tự xử lý của UC32 (Phụ lục C, ca DO-11)
+
+    Trường hợp hai yêu cầu cùng chọn chai cuối cùng trong kho, chỉ một yêu cầu có
+thể được duyệt với phương án đó. Sau khi duyệt cần đối chiếu cả lượng hàng đã giữ và
+lượng còn có thể bán.
+
+
+
+
+                                          69
+UC33. Nhận hàng khách trả
+     Người giao được phân công đến nhận sản phẩm khách muốn đổi. Sau khi đối chiếu
+thông tin trên yêu cầu, người giao ghi nhận thời gian lấy hàng và gửi ảnh làm căn cứ bàn
+giao cho kho.
+
+
+
+
+                 Hình 3.43. Trình tự xử lý của UC33 (Phụ lục C, ca DO-18)
+
+     Việc khách đã giao lại sản phẩm mới chỉ xác nhận cửa hàng đã nhận hiện vật. Kho
+còn phải kiểm tra tình trạng sản phẩm trước khi cho phép giao hàng thay thế.
+
+
+
+
+                                           70
+UC34. Giao sản phẩm thay thế
+       Sau khi kho chấp nhận sản phẩm khách trả, người giao nhận các món thay thế và
+giao theo lịch đã hẹn. Hệ thống lưu bằng chứng giao cùng thời điểm khách nhận hàng
+mới.
+
+
+
+
+                   Hình 3.44. Trình tự xử lý của UC34 (Phụ lục C, ca DO-25)
+
+       Ngày nhận hàng mới là căn cứ tính thời hạn đổi tiếp theo đối với các món vừa giao.
+Những sản phẩm khác trong đơn vẫn giữ thời hạn tính từ lần nhận ban đầu.
+
+
+
+
+                                             71
+UC35. Trả lại món bị từ chối
+    Nếu cửa hàng từ chối đổi sau khi đã lấy sản phẩm của khách, nhân viên phải sắp
+xếp trả lại món hàng đó. Yêu cầu tiếp tục xuất hiện trong danh sách chờ trả cho đến khi
+khách nhận lại hàng.
+
+
+
+
+                 Hình 3.45. Trình tự xử lý của UC35 (Phụ lục C, ca DO-28)
+
+    Khi hoàn tất bàn giao, quản trị viên ghi nhận kết quả và kiểm tra phần hàng thay
+thế đã được giữ trước đó. Mỗi món đủ điều kiện bán lại chỉ được cộng vào kho một lần.
+
+
+
+
+                                           72
+3.7.7 Sản phẩm và nguồn cung
+
+
+
+
+                 Hình 3.46. Ca sử dụng của nhóm sản phẩm và nguồn cung
+
+    Dữ liệu danh mục quyết định sản phẩm nào có thể được giới thiệu. Phiếu kho quyết
+định số lượng có thể phân bổ. Một đơn mua còn mở cho biết lượng dự kiến về, trong khi
+hàng đã nhận mới là căn cứ ghi nhận khoản phải trả.
+
+
+
+
+                                          73
+UC36. Đánh giá sản phẩm đã mua
+    Khách hàng có thể chấm điểm và viết nhận xét về sản phẩm đã nhận. Hệ thống đối
+chiếu nội dung đơn mua để xác định khách còn quyền đánh giá sản phẩm đó hay không.
+
+
+
+
+                Hình 3.47. Trình tự xử lý của UC36 (Phụ lục C, ca DG-01)
+
+    Sau khi tiếp nhận, hệ thống kiểm duyệt nội dung trước khi hiển thị công khai. Nếu
+khách đã đổi hết số lượng của mặt hàng ban đầu, quyền đánh giá cần được xét theo sản
+phẩm khách thực sự còn giữ.
+
+
+
+
+                                          74
+UC37. Khai báo sản phẩm
+    Khi bổ sung sản phẩm mới, nhân viên chọn danh mục và nhập mã SKU, tên, giá
+bán, thông tin trên nhãn cùng hình ảnh. Hệ thống kiểm tra mã SKU để tránh tạo hai bản
+ghi cho cùng một mặt hàng.
+
+
+
+
+                 Hình 3.48. Trình tự xử lý của UC37 (Phụ lục C, ca SP-01)
+
+    Thông tin loại da và thành phần cũng được dùng khi tìm kiếm và gợi ý sản phẩm.
+Vì vậy, nhân viên cần đối chiếu các trường này với nhãn gốc trước khi công bố sản
+phẩm.
+
+
+
+
+                                           75
+UC38. Nhập danh mục hàng loạt
+    Để nhập nhiều sản phẩm trong một lần, nhân viên chuẩn bị tệp theo mẫu rồi tải lên
+website. Hệ thống đọc từng dòng và hiển thị bản xem trước để nhân viên kiểm tra, sửa
+lỗi và chọn sản phẩm cần công bố.
+
+
+
+
+                 Hình 3.49. Trình tự xử lý của UC38 (Phụ lục C, ca IM-01)
+
+    Ví dụ, khi tệp có tám dòng nhưng nhân viên chỉ chọn xuất bản Serum Mây, danh
+mục bán hàng chỉ được bổ sung sản phẩm đã chọn. Các dòng còn lại vẫn cần được xử
+lý trong bản nháp.
+
+
+
+
+                                           76
+UC39. Lập đơn mua từ nhà cung cấp
+    Nhân viên phụ trách mua hàng chọn nhà cung cấp, nhập số lượng và đơn giá dự
+kiến cho từng sản phẩm. Hệ thống kiểm tra các mặt hàng có thuộc nhà cung cấp đã chọn
+hay không trước khi lưu đơn mua.
+
+
+
+
+                 Hình 3.50. Trình tự xử lý của UC39 (Phụ lục C, ca MH-03)
+
+    Một đơn gồm năm chai giá 100.000 đồng và hai chai giá 60.000 đồng có tổng giá
+trị 620.000 đồng. Khi nhà cung cấp chưa giao hàng, cửa hàng chưa tăng tồn kho và chưa
+ghi nhận khoản phải trả.
+
+
+
+
+                                           77
+UC40. Ghi phiếu nhập kho
+     Khi nhận hàng trực tiếp từ nhà cung cấp, nhân viên lập phiếu nhập và đối chiếu số
+lượng thực nhận với từng mã sản phẩm. Sau khi phiếu được xác nhận, hệ thống cập nhật
+tồn kho và lưu thông tin lần nhập.
+
+
+
+
+                 Hình 3.51. Trình tự xử lý của UC40 (Phụ lục C, ca KO-01)
+
+     Nếu chưa có thông tin lô, số hàng vừa nhập được theo dõi riêng. Khi nhân viên bổ
+sung mã lô về sau, tổng số lượng trong kho phải giữ nguyên.
+
+
+
+
+                                           78
+UC41. Theo dõi công nợ nhà cung cấp
+     Đối với đơn mua đã nhận hàng, quản trị viên có thể theo dõi số tiền đã thanh toán,
+phần còn nợ và ngày đến hạn. Mỗi lần chi trả được lưu theo mã tham chiếu để cửa hàng
+đối chiếu với chứng từ.
+
+
+
+
+                  Hình 3.52. Trình tự xử lý của UC41 (Phụ lục C, ca BC-07)
+
+     Chẳng hạn, nếu khoản mua 620.000 đồng chưa được thanh toán khi qua ngày đến
+hạn, toàn bộ số tiền này là nợ quá hạn. Việc chọn tháng khác trên báo cáo không làm
+thay đổi số dư hiện tại.
+
+
+
+
+                                            79
+3.7.8 Nhân sự và trách nhiệm
+
+
+
+
+                 Hình 3.53. Ca sử dụng của nhóm nhân sự và trách nhiệm
+
+    Hồ sơ, ca và kết quả công việc cung cấp dữ liệu cho kỳ lương. Phản hồi về trách
+nhiệm phải được giải quyết trên từng sự cố. Khi quyết định bị thu hồi, tác động đến
+khoản chưa trả và chứng từ đã chốt cần được xét riêng.
+
+
+
+
+                                          80
+UC42. Phê duyệt hồ sơ nhân sự
+     Sau khi nhân viên gửi hồ sơ, quản trị viên kiểm tra thông tin cá nhân và lịch làm
+việc. Nếu hồ sơ đầy đủ, quản trị viên có thể phê duyệt để nhân viên thực hiện công việc
+theo vai trò được cấp.
+
+
+
+
+                 Hình 3.54. Trình tự xử lý của UC42 (Phụ lục C, ca NS-05)
+
+     Trong lúc quản trị viên xem hồ sơ, nhân viên có thể gửi lại thông tin đã chỉnh sửa.
+Khi đó, hệ thống yêu cầu người duyệt đọc bản mới nhất trước khi quyết định.
+
+
+
+
+                                           81
+UC43. Chấm công theo ca
+     Nhân viên xác nhận thời điểm bắt đầu và kết thúc ca làm việc trên website. Hệ
+thống sử dụng giờ máy chủ để đối chiếu với lịch đã đăng ký, từ đó xác định số phút đi
+muộn và thời gian làm việc trong ca.
+
+
+
+
+                 Hình 3.55. Trình tự xử lý của UC43 (Phụ lục C, ca NS-13)
+
+     Với ca từ 8 giờ đến 17 giờ, nếu nhân viên vào lúc 8 giờ 15 và ra lúc 17 giờ thì thời
+gian đi muộn là 15 phút và thời gian làm việc trong ca là 525 phút.
+
+
+
+
+                                           82
+UC44. Xem xét trách nhiệm
+     Khi phát hiện sự cố trong quá trình tư vấn hoặc xử lý đơn, nhân sự có thể gửi báo
+cáo gắn với đơn hàng liên quan. Quản trị viên xem xét nội dung, bằng chứng và các báo
+cáo khác về cùng sự việc trước khi kết luận.
+
+
+
+
+                  Hình 3.56. Trình tự xử lý của UC44 (Phụ lục C, ca LO-01)
+
+     Một đơn có thể phát sinh cả lỗi tư vấn và lỗi đóng gói. Hai sự việc này cần được
+xem xét riêng, còn những báo cáo cùng phản ánh một lần giao phải được đối chiếu với
+nhau để tránh ghi lỗi trùng.
+
+
+
+
+                                            83
+UC45. Giải quyết kháng nghị
+     Sau khi xem xét nội dung kháng nghị, quản trị viên có thể giữ nguyên hoặc thu hồi
+quyết định ghi lỗi. Kết quả xử lý và lý do được lưu lại để người có liên quan tra cứu.
+
+
+
+
+                 Hình 3.57. Trình tự xử lý của UC45 (Phụ lục C, ca LG-06)
+
+     Nếu lỗi được thu hồi trước khi trả lương, hệ thống tính lại phần thưởng chất lượng.
+Ví dụ, khi khoản giảm 60.000 đồng được hủy, mức thưởng tăng từ 140.000 lên 200.000
+đồng. Bảng lương đã thanh toán vẫn giữ số tiền đã chốt.
+
+
+
+
+                                           84
+UC46. Tính lương theo giờ
+    Đối với nhân viên hưởng lương theo giờ, hệ thống xác định khoảng thời gian làm
+việc nằm trong ca đã đăng ký. Phần thời gian làm thêm được theo dõi riêng để người
+phụ trách xem xét và phê duyệt.
+
+
+
+
+                 Hình 3.58. Trình tự xử lý của UC46 (Phụ lục C, ca LG-07)
+
+    Với đơn giá 60.000 đồng một giờ, 450 phút làm việc trong ca tương ứng 450.000
+đồng. Nếu nhân viên làm thêm 30 phút sau ca, khoản này chỉ được tính theo số phút đã
+duyệt.
+
+
+
+
+                                           85
+UC47. Chốt và thanh toán lương
+       Trước khi chốt lương, quản trị viên kiểm tra bảng công, những nhiệm vụ đã hoàn
+thành và các khoản điều chỉnh trong kỳ. Khi xác nhận thanh toán, quản trị viên gửi kèm
+chứng từ để nhân viên có thể đối chiếu.
+
+
+
+
+                  Hình 3.59. Trình tự xử lý của UC47 (Phụ lục C, ca LG-19)
+
+       Nếu dữ liệu thay đổi trong lúc quản trị viên đang xem bảng lương, hệ thống yêu
+cầu tính lại. Sau khi chốt thành công, việc gửi lại cùng yêu cầu chỉ trả về bảng lương đã
+lưu.
+
+
+
+
+                                            86
+3.7.9 Điều hành cửa hàng
+
+
+
+
+                   Hình 3.60. Ca sử dụng của nhóm điều hành cửa hàng
+
+    Người vận hành thiết lập quảng cáo và xác nhận đơn bán. Quản trị viên đối chiếu
+báo cáo theo tháng với các chứng từ đầu vào. Chi phí nhập hàng đi vào giá vốn theo
+dòng bán nên cần tránh cộng toàn bộ giá trị đơn mua thêm lần nữa.
+
+
+
+
+                                          87
+UC49. Tổng hợp tài chính tháng
+     Khi quản trị viên chọn một tháng, hệ thống tổng hợp doanh thu của các đơn đã giao
+trong tháng đó rồi trừ giá vốn, tiền lương và chi phí vận hành. Phần lương chưa trả được
+trình bày riêng để cửa hàng theo dõi nghĩa vụ thanh toán.
+
+
+
+
+                 Hình 3.61. Trình tự xử lý của UC49 (Phụ lục C, ca BC-01)
+
+     Với doanh thu 460.000 đồng, giá vốn 260.000 đồng, lương 80.000 đồng và chi phí
+bao bì 20.000 đồng, lợi nhuận ước tính là 100.000 đồng. Khi cửa hàng trả lương, khoản
+lương còn nợ giảm về 0 và lợi nhuận vẫn giữ nguyên.
+
+
+
+
+                                           88
+UC50. Lập lịch quảng cáo
+     Quản trị viên chọn sản phẩm cần giới thiệu trên trang chủ và quy định thời gian
+hiển thị. Khi khách truy cập website, hệ thống đối chiếu thời điểm hiện tại với lịch đã
+lưu để xác định nội dung cần hiển thị.
+
+
+
+
+                  Hình 3.62. Trình tự xử lý của UC50 (Phụ lục C, ca QC-04)
+
+     Ví dụ, với quảng cáo bắt đầu lúc 9 giờ, khách truy cập trước thời điểm này chưa
+thấy quảng cáo. Từ 9 giờ, sản phẩm xuất hiện theo lịch và khách có thể mở trang chi tiết
+để xem giá bán.
+
+
+
+
+                                            89
+UC51. Nhận voucher giao trễ
+    Khi đơn được giao trễ, khách hàng có thể kiểm tra quyền nhận phiếu giảm giá ngay
+trên đơn. Hệ thống đối chiếu thời gian đã cam kết với lịch sử giao hàng và những lần
+thay đổi ngày hẹn.
+
+
+
+
+                  Hình 3.63. Trình tự xử lý của UC51 (Phụ lục C, ca KM-11)
+
+    Nếu đơn đủ điều kiện, khách nhận được phiếu dùng cho lần mua sau. Khi khách
+mở lại chức năng này trên cùng một đơn, hệ thống phải nhận biết phiếu đã cấp để tránh
+phát hành thêm.
+
+
+
+
+                                            90
+UC52. Xác nhận đơn COD
+    Khi tiếp nhận đơn thanh toán lúc nhận hàng, nhân viên kiểm tra các sản phẩm đã
+đặt và thông tin người nhận. Sau khi nhân viên xác nhận, đơn được chuyển sang bước
+chuẩn bị giao.
+
+
+
+
+                 Hình 3.64. Trình tự xử lý của UC52 (Phụ lục C, ca DS-07)
+
+    Số lượng hàng đã được trừ khi tạo đơn nên không bị trừ thêm ở bước xác nhận.
+Khoản tiền khách phải trả vẫn được theo dõi cho đến khi người giao thu tiền.
+
+
+
+
+                                           91
+UC53. Nhận đơn mua theo lô
+     Khi nhà cung cấp giao hàng, nhân viên đối chiếu từng dòng với đơn mua và ghi mã
+lô, ngày sản xuất cùng hạn sử dụng. Hệ thống lập phiếu nhập sau khi nhận đủ thông tin
+của các mặt hàng trong đơn.
+
+
+
+
+                 Hình 3.65. Trình tự xử lý của UC53 (Phụ lục C, ca MH-06)
+
+     Nếu cùng một sản phẩm được giao thành hai lô có hạn dùng khác nhau, cửa hàng
+cần tách đơn mua để quản lý từng lô. Cách làm này giúp xác định đúng lượng hàng sắp
+hết hạn khi xuất kho.
+
+
+
+
+                                           92
+UC54. Phân loại lượng chưa có lô
+     Đối với sản phẩm đã nhập nhưng chưa có thông tin lô, nhân viên có thể bổ sung
+mã lô và số lượng tương ứng. Hệ thống chuyển số lượng này từ phần chưa phân loại
+sang lô được chọn.
+
+
+
+
+                 Hình 3.66. Trình tự xử lý của UC54 (Phụ lục C, ca KO-05)
+
+     Ví dụ, trong số 20 chai Serum Mây đã nhập, nhân viên xác định bốn chai thuộc lô
+thứ nhất. Sau khi lưu, kho có bốn chai ở lô này và 16 chai chưa phân lô, tổng cộng vẫn
+là 20 chai.
+
+
+
+
+                                           93
+3.7.10 Kho và nhân sự
+
+
+
+
+                     Hình 3.67. Ca sử dụng của nhóm kho và nhân sự
+
+    Các nghiệp vụ cuối kỳ bao gồm kiểm kê lượng thực có, đối chiếu công và ghi nhận
+khoản chi. Thành phần đặt hàng gọi bước phân bổ kho khi phát sinh nhu cầu xuất. Tác
+nhân này biểu diễn ranh giới của phân hệ kho trong kiến trúc nội bộ.
+
+
+
+
+                                          94
+UC55. Xuất hàng theo hạn sử dụng
+     Khi cần xuất hàng, hệ thống ưu tiên lô còn sử dụng được có ngày hết hạn gần nhất.
+Nếu số lượng trong lô đó chưa đủ, hệ thống tiếp tục lấy hàng từ lô kế tiếp rồi mới đến
+phần chưa phân lô.
+
+
+
+
+                 Hình 3.68. Trình tự xử lý của UC55 (Phụ lục C, ca KO-07)
+
+     Chẳng hạn, kho cần xuất năm chai trong khi lô gần hết hạn có ba chai và lô tiếp
+theo có bốn chai. Hệ thống lấy hết ba chai ở lô đầu và hai chai ở lô sau. Lô thứ hai còn
+lại hai chai.
+
+
+
+
+                                           95
+UC56. Kiểm kê và điều chỉnh
+     Khi kiểm kê, nhân viên chọn sản phẩm và lô hàng, nhập số lượng thực đếm rồi ghi
+lý do chênh lệch. Trước khi điều chỉnh, hệ thống so sánh số lượng hiện có trên sổ với số
+lượng lúc bắt đầu kiểm đếm.
+
+
+
+
+                 Hình 3.69. Trình tự xử lý của UC56 (Phụ lục C, ca KO-10)
+
+     Nếu có một đơn bán phát sinh trong lúc kiểm kê, nhân viên cần kiểm tra lại số dư
+trước khi lưu. Việc này tránh tình trạng cửa hàng đã trừ hàng cho đơn bán rồi lại trừ
+thêm đúng số hàng ấy vì cho rằng kho bị thiếu.
+
+
+
+
+                                           96
+UC57. Duyệt nghỉ theo ca
+    Trước khi chấm công vào ca, nhân viên có thể gửi yêu cầu nghỉ kèm lý do. Quản
+trị viên xem lịch làm việc và quyết định chấp nhận hoặc từ chối yêu cầu.
+
+
+
+
+                 Hình 3.70. Trình tự xử lý của UC57 (Phụ lục C, ca NS-15)
+
+    Trong thời gian chờ duyệt và sau khi được chấp nhận nghỉ, ca này không được dùng
+để xác định người có thể nhận một nhiệm vụ giao hàng mới.
+
+
+
+
+                                           97
+UC58. Xác nhận nhận lương
+    Khi nhận được thông báo cửa hàng đã trả lương, nhân viên có thể mở bảng lương
+của tháng tương ứng để xem chứng từ và đối chiếu số tiền thực nhận. Sau đó, nhân viên
+xác nhận đã nhận tiền.
+
+
+
+
+                 Hình 3.71. Trình tự xử lý của UC58 (Phụ lục C, ca LG-21)
+
+    Hệ thống lưu riêng thời điểm cửa hàng trả lương và thời điểm nhân viên xác nhận.
+Nếu nhân viên nhấn xác nhận thêm lần nữa, hệ thống vẫn giữ mốc đã ghi và không phát
+sinh khoản chi mới.
+
+
+
+
+                                           98
+UC59. Ghi chi phí vận hành
+    Quản trị viên ghi nhận từng khoản chi theo ngày phát sinh, nhóm chi phí và số tiền.
+Mỗi lần ghi có một mã riêng để hệ thống nhận biết trường hợp người dùng gửi lại yêu
+cầu khi chưa nhận được phản hồi.
+
+
+
+
+                 Hình 3.72. Trình tự xử lý của UC59 (Phụ lục C, ca BC-03)
+
+    Chẳng hạn, sau khi đã chi 20.000 đồng tiền bao bì, cửa hàng mua thêm 10.000
+đồng. Nếu yêu cầu ghi khoản mua thêm được gửi hai lần với cùng mã, tổng chi phí bao
+bì vẫn là 30.000 đồng.
+
+
+
+
+                                           99
+UC60. Gửi kháng nghị cá nhân
+     Khi chưa đồng ý với quyết định ghi lỗi, nhân viên có thể mở lịch sử của mình và
+gửi giải trình. Hệ thống chuyển nội dung này đến quản trị viên để xem xét cùng bằng
+chứng của sự việc.
+
+
+
+
+                  Hình 3.73. Trình tự xử lý của UC60 (Phụ lục C, ca LO-09)
+
+     Mỗi quyết định còn hiệu lực chỉ tiếp nhận một lần kháng nghị. Trong thời gian chờ
+giải quyết, lỗi vẫn được tính cho đến khi quản trị viên ra quyết định thu hồi.
+
+
+
+
+                                            100
+3.8 Giao diện cửa hàng công khai
+     Các hình 3.74 đến 3.114 được chụp từ Mộc trên Chromium với dữ liệu thử ngày 02/12/2026.
+Một số chức năng quản trị được mở rộng sau lần ghi hình này. Mô hình ở mục 3.7 mô tả nghiệp vụ
+theo mã nguồn khảo sát.
+
+
+
+
+                               Hình 3.74. Trang chủ cửa hàng
+
+     Ngay trên trang chủ, khách hàng có thể xem các sản phẩm được cửa hàng giới thiệu
+cùng với hình ảnh và giá bán. Khi quan tâm đến một sản phẩm, khách chỉ cần chọn hình
+ảnh hoặc tên sản phẩm để xem thông tin chi tiết.
+
+
+
+
+                                             101
+Danh mục và bộ lọc
+
+
+
+
+                              Hình 3.75. Danh mục và bộ lọc
+
+     Trang danh mục tập hợp các sản phẩm đang được bày bán trên website. Khách hàng
+có thể kết hợp từ khóa với các bộ lọc để thu hẹp danh sách, sau đó so sánh giá của những
+sản phẩm đáp ứng yêu cầu.
+
+
+
+
+                                          102
+Chi tiết sản phẩm
+
+
+
+
+                             Hình 3.76. Chi tiết sản phẩm
+
+    Ở trang chi tiết, hình ảnh sản phẩm được đặt bên cạnh tên, giá bán và nút thêm vào
+giỏ hàng. Khách hàng có thể xem thêm các ảnh khác, đọc thông tin về sản phẩm và tham
+khảo nhận xét của những người đã mua trước khi quyết định.
+
+
+
+
+                                         103
+Đăng nhập
+
+
+
+
+                                Hình 3.77. Đăng nhập
+
+    Khách hàng đã có tài khoản sử dụng email và mật khẩu để đăng nhập vào website.
+Nếu quên mật khẩu hoặc chưa có tài khoản, người dùng có thể chuyển đến chức năng
+tương ứng ngay trên trang đăng nhập.
+
+
+
+
+                                        104
+Tạo tài khoản khách hàng
+
+
+
+
+                           Hình 3.78. Tạo tài khoản khách hàng
+
+     Để đăng ký tài khoản, khách hàng nhập họ tên, email và mật khẩu. Sau khi kiểm
+tra thông tin, hệ thống tạo tài khoản để khách có thể lưu hồ sơ da và theo dõi những lần
+mua hàng của mình.
+
+
+
+
+                                          105
+Khôi phục mật khẩu
+
+
+
+
+                            Hình 3.79. Khôi phục mật khẩu
+
+    Khi quên mật khẩu, khách hàng có thể yêu cầu khôi phục tài khoản qua email đã
+đăng ký. Nếu đường dẫn nhận được đã hết hạn hoặc đã được sử dụng, khách cần yêu
+cầu một đường dẫn mới để tiếp tục.
+
+
+
+
+                                        106
+Bảng hỏi nhận biết loại da
+
+
+
+
+                          Hình 3.80. Bảng hỏi nhận biết loại da
+
+    Bảng hỏi giúp khách hàng mô tả những biểu hiện thường gặp trên da, chẳng hạn
+như mức độ tiết dầu ở vùng chữ T và hai bên má. Sau khi chọn các câu trả lời phù hợp,
+khách có thể xem kết quả ngay trên trang này.
+
+
+
+
+                                          107
+Kết quả tìm hiểu da
+
+
+
+
+                            Hình 3.81. Kết quả tìm hiểu da
+
+    Sau khi hoàn thành bảng hỏi, khách hàng có thể xem nhóm da mà hệ thống xác
+định và tham khảo các sản phẩm tương ứng ở bên dưới. Để tìm sản phẩm theo cả ngân
+sách và thành phần muốn tránh, khách có thể sử dụng thêm chức năng gợi ý trong hồ sơ
+cá nhân.
+
+
+
+
+                                         108
+Chính sách đổi trả
+
+
+
+
+                             Hình 3.82. Chính sách đổi trả
+
+    Trước khi gửi yêu cầu đổi hàng, khách có thể tìm hiểu những trường hợp cửa hàng
+tiếp nhận và thời hạn áp dụng. Đối với một sản phẩm đã mua, khách cần đối chiếu thời
+hạn này với ngày thực tế nhận hàng.
+
+
+
+
+                                         109
+Chính sách bảo mật
+
+
+
+
+                            Hình 3.83. Chính sách bảo mật
+
+    Trang chính sách bảo mật giúp khách hàng tìm hiểu cách website thu thập và sử
+dụng thông tin cá nhân. Riêng đối với chức năng phân tích ảnh, khách hàng có quyền
+lựa chọn có gửi ảnh hay không.
+
+
+
+
+                                        110
+Bước chụp ảnh tự nguyện
+
+
+
+
+                          Hình 3.84. Bước chụp ảnh tự nguyện
+
+    Nếu muốn tham khảo thêm kết quả từ ảnh, khách hàng có thể đặt khuôn mặt vào
+vùng hướng dẫn trên màn hình. Khi ảnh quá tối, bị mờ hoặc có nhiều khuôn mặt, website
+sẽ hướng dẫn khách điều chỉnh và chụp lại.
+
+
+
+
+                                         111
+3.9 Mua hàng với tư cách khách vãng lai
+
+
+
+
+                        Hình 3.85. Giỏ hàng của khách vãng lai
+
+    Khách chưa đăng nhập vẫn có thể đặt hàng bằng cách nhập thông tin người nhận
+ngay tại giỏ hàng. Trên cùng một màn hình, khách có thể kiểm tra số lượng từng món,
+xem tổng tiền và chọn phương thức thanh toán.
+
+
+
+
+                                         112
+Biên nhận của đơn khách
+
+
+
+
+                           Hình 3.86. Biên nhận của đơn khách
+
+    Sau khi đặt hàng thành công, khách nhận được mã đơn để tiện theo dõi quá trình
+xử lý. Nếu muốn lưu đơn vào lịch sử mua hàng, khách có thể đăng nhập và liên kết đơn
+trên trình duyệt đã dùng để đặt mua.
+
+
+
+
+                                          113
+Tra cứu đơn chưa liên kết
+
+
+
+
+                           Hình 3.87. Tra cứu đơn chưa liên kết
+
+    Khách vãng lai có thể tra cứu những đơn đã đặt trên trình duyệt đang sử dụng. Khi
+chuyển sang thiết bị khác, khách có thể không thấy đơn cũ vì thông tin cho phép tra cứu
+vẫn được lưu trên trình duyệt ban đầu.
+
+
+
+
+                                           114
+3.10 Giao diện khách hàng có tài khoản
+
+
+
+
+                            Hình 3.88. Tổng quan tài khoản
+
+     Trang tài khoản hiển thị thông tin của người đang đăng nhập. Từ đây, khách hàng
+có thể kiểm tra thông tin cá nhân và xem lại những thông tin giao nhận đã lưu cho các
+lần mua tiếp theo.
+
+
+
+
+                                         115
+Hồ sơ da và kết quả gợi ý
+
+
+
+
+                          Hình 3.89. Hồ sơ da và kết quả gợi ý
+
+    Khách hàng chọn loại da, nhập ngân sách và khai báo những thành phần muốn
+tránh ở phần đầu trang. Sau khi lưu hồ sơ, khách có thể xem ngay các sản phẩm được
+gợi ý bên dưới và đối chiếu lý do hệ thống lựa chọn từng sản phẩm.
+
+
+
+
+                                          116
+Giỏ hàng với địa chỉ đã lưu
+
+
+
+
+                          Hình 3.90. Giỏ hàng với địa chỉ đã lưu
+
+    Đối với khách hàng đã lưu địa chỉ, website điền sẵn thông tin người nhận bên cạnh
+danh sách sản phẩm trong giỏ. Trước khi đặt hàng, khách có thể sửa địa chỉ hoặc chọn
+nơi nhận khác và xem lại thời gian giao dự kiến.
+
+
+
+
+                                           117
+Lịch sử mua hàng
+
+
+
+
+                             Hình 3.91. Lịch sử mua hàng
+
+    Lịch sử mua hàng giúp khách tìm lại một giao dịch theo mã đơn, khoảng thời gian
+hoặc giá trị đơn hàng. Khi chọn một đơn trong danh sách, khách có thể xem đầy đủ các
+sản phẩm đã mua và tiến trình giao nhận.
+
+
+
+
+                                           118
+Theo dõi đơn đang giao
+
+
+
+
+                           Hình 3.92. Theo dõi đơn đang giao
+
+    Trên trang chi tiết đơn hàng, khách có thể theo dõi các bước cửa hàng đã hoàn thành
+và biết đơn hiện đang ở giai đoạn nào. Thông tin về ngày giao dự kiến giúp khách chủ
+động sắp xếp thời gian nhận hàng.
+
+
+
+
+                                         119
+Chi tiết đơn sau giao hàng
+
+
+
+
+                          Hình 3.93. Chi tiết đơn sau giao hàng
+
+    Sau khi nhận hàng, khách có thể xem lại từng sản phẩm trong đơn và sử dụng các
+chức năng hậu mãi còn hiệu lực. Khi muốn đổi một món, khách chọn đúng sản phẩm và
+số lượng cần đổi để hệ thống kiểm tra điều kiện.
+
+
+
+
+                                          120
+Đơn chờ thanh toán SePay
+
+
+
+
+                          Hình 3.94. Đơn chờ thanh toán SePay
+
+    Đối với đơn thanh toán qua SePay, khách hàng có thể mở lại hướng dẫn chuyển
+khoản ngay trên trang chi tiết đơn. Nếu đã chuyển tiền nhưng trạng thái chưa thay đổi,
+khách nên kiểm tra kết quả giao dịch trước khi thực hiện thêm một lần chuyển.
+
+
+
+
+                                         121
+Trang quay về từ SePay
+
+
+
+
+                           Hình 3.95. Trang quay về từ SePay
+
+    Khi kết thúc thao tác tại SePay, khách được chuyển về website Mộc. Tại đây, khách
+có thể quay lại đơn hàng để kiểm tra kết quả thanh toán mà hệ thống đã đối chiếu với
+giao dịch của mình.
+
+
+
+
+                                         122
+3.11 Giao diện quản trị cửa hàng
+
+
+
+
+                          Hình 3.96. Danh sách sản phẩm quản trị
+
+     Danh sách sản phẩm giúp nhân viên tra cứu mã hàng, giá bán và số lượng hiện có.
+Từ dòng sản phẩm cần cập nhật, nhân viên có thể mở biểu mẫu chỉnh sửa mà không phải
+nhập lại toàn bộ thông tin.
+
+
+
+
+                                           123
+Biểu mẫu tạo sản phẩm
+
+
+
+
+                           Hình 3.97. Biểu mẫu tạo sản phẩm
+
+    Khi thêm một sản phẩm mới, nhân viên lựa chọn danh mục, nhập các thông tin trên
+nhãn và bổ sung hình ảnh. Những thông tin về loại da và thành phần cần được kiểm tra
+kỹ vì chúng còn được dùng để gợi ý sản phẩm cho khách hàng.
+
+
+
+
+                                         124
+Danh sách đơn của cửa hàng
+
+
+
+
+                          Hình 3.98. Danh sách đơn của cửa hàng
+
+     Tại màn hình quản lý đơn hàng, nhân viên có thể tìm nhanh những đơn đang chờ
+xử lý. Khi cần kiểm tra một giao dịch cụ thể, nhân viên mở chi tiết đơn để xem thông
+tin giao nhận và tình trạng thanh toán.
+
+
+
+
+                                          125
+Chi tiết đơn quản trị
+
+
+
+
+                            Hình 3.99. Chi tiết đơn quản trị
+
+    Trang chi tiết tập hợp thông tin người nhận, các sản phẩm đã đặt và tiến trình thực
+hiện đơn. Dựa vào những thông tin này, người phụ trách có thể xác định đơn đã đủ điều
+kiện để chuyển sang bước tiếp theo hay chưa.
+
+
+
+
+                                          126
+Phân công người giao
+
+
+
+
+                           Hình 3.100. Phân công người giao
+
+    Từ đơn đã xác nhận, người điều phối có thể tìm và chọn người giao hàng phù hợp
+với lịch hẹn. Trước khi lưu kết quả phân công, hệ thống kiểm tra lại lịch làm việc và
+điều kiện nhận đơn của người được chọn.
+
+
+
+
+                                          127
+Danh sách yêu cầu đổi
+
+
+
+
+                           Hình 3.101. Danh sách yêu cầu đổi
+
+    Danh sách yêu cầu đổi hàng giúp người phụ trách theo dõi những yêu cầu mới,
+những trường hợp đang chờ lấy hàng và những đơn cần giao sản phẩm thay thế. Mỗi
+yêu cầu được liên kết với đơn mua ban đầu để tiện đối chiếu.
+
+
+
+
+                                         128
+Chi tiết yêu cầu đổi
+
+
+
+
+                             Hình 3.102. Chi tiết yêu cầu đổi
+
+     Khi mở một yêu cầu đổi, quản trị viên có thể đối chiếu sản phẩm khách đã mua với
+sản phẩm muốn nhận thay và xem bằng chứng khách gửi kèm. Nếu cửa hàng đã lấy hàng
+về nhưng từ chối đổi, nhân viên còn phải theo dõi việc trả lại hàng cho khách.
+
+
+
+
+                                           129
+Phiếu nhập kho
+
+
+
+
+                              Hình 3.103. Phiếu nhập kho
+
+    Khi hàng về kho, nhân viên chọn nhà cung cấp và nhập số lượng thực nhận của
+từng sản phẩm. Trước khi lưu phiếu, nhân viên đối chiếu lại các dòng hàng vì số lượng
+trên phiếu sẽ được cộng vào tồn kho.
+
+
+
+
+                                         130
+Quản lý danh mục và loại da
+
+
+
+
+                        Hình 3.104. Quản lý danh mục và loại da
+
+    Màn hình này cho phép cửa hàng quản lý các nhóm sản phẩm và loại da dùng chung
+trên website. Chẳng hạn, serum là một nhóm sản phẩm, còn da dầu là một trong những
+tiêu chí để xác định sản phẩm nào có thể được gợi ý cho khách.
+
+
+
+
+                                         131
+Tra cứu khách hàng
+
+
+
+
+                            Hình 3.105. Tra cứu khách hàng
+
+    Khi khách cần hỗ trợ, quản trị viên có thể tìm tài khoản theo thông tin khách cung
+cấp. Số đơn và lần mua gần nhất giúp người phụ trách xác định giao dịch cần kiểm tra
+cùng khách hàng.
+
+
+
+
+                                         132
+Kiểm duyệt đánh giá
+
+
+
+
+                           Hình 3.106. Kiểm duyệt đánh giá
+
+    Quản trị viên có thể xem nội dung đánh giá cùng sản phẩm được nhận xét để quyết
+định có hiển thị công khai hay không. Việc ẩn một nhận xét không làm thay đổi thông
+tin của đơn hàng đã mua.
+
+
+
+
+                                        133
+Quảng cáo trên trang chủ
+
+
+
+
+                          Hình 3.107. Quảng cáo trên trang chủ
+
+    Để giới thiệu sản phẩm trên trang chủ, quản trị viên lựa chọn mặt hàng và thiết lập
+thời gian bắt đầu, kết thúc quảng cáo. Nhờ đó, cửa hàng có thể chuẩn bị nội dung trước
+ngày dự kiến công bố.
+
+
+
+
+                                          134
+Báo cáo cửa hàng
+
+
+
+
+                              Hình 3.108. Báo cáo cửa hàng
+
+     Người quản trị chọn khoảng thời gian cần xem để theo dõi tình hình bán hàng. Khi
+đối chiếu với báo cáo tài chính, cần lưu ý một đơn có thể được thanh toán vào cuối tháng
+này nhưng đến đầu tháng sau khách mới nhận hàng.
+
+
+
+
+                                          135
+Bảng lương người giao
+
+
+
+
+                           Hình 3.109. Bảng lương người giao
+
+    Hình minh họa bảng lương của người giao hàng trong lần chạy thử. Người quản trị
+có thể chọn tháng để kiểm tra số đơn và các khoản được tính trong kỳ. Cách tính lương
+cho cả nhân viên và người giao hàng được trình bày ở mục 3.5.
+
+
+
+
+                                         136
+Nhập danh mục từ tệp
+
+
+
+
+                           Hình 3.110. Nhập danh mục từ tệp
+
+    Thay vì nhập lần lượt từng sản phẩm, nhân viên có thể tải lên một tệp đã chuẩn bị
+theo mẫu. Kết quả đọc tệp được trình bày thành từng dòng để nhân viên kiểm tra, sửa
+những thông tin chưa hợp lệ và chọn sản phẩm cần xuất bản.
+
+
+
+
+                                         137
+3.12 Giao diện người giao hàng
+
+
+
+
+                        Hình 3.111. Danh sách công việc giao hàng
+
+    Sau khi đăng nhập, người giao hàng có thể xem các công việc được phân và chọn
+đơn cần thực hiện. Những đơn đã giao nhưng còn chờ nộp tiền được theo dõi riêng để
+người giao dễ đối chiếu vào cuối ca.
+
+
+
+
+                                          138
+Thao tác trên đơn giao
+
+
+
+
+                           Hình 3.112. Thao tác trên đơn giao
+
+    Khi mở một đơn, người giao hàng có thể kiểm tra nơi nhận và số tiền cần thu trước
+khi giao. Đối với đơn khách đã thanh toán đầy đủ bằng chuyển khoản, người giao chỉ
+cần hoàn tất các bước xác nhận giao nhận theo quy định.
+
+
+
+
+                                          139
+Bàn giao tiền thu hộ
+
+
+
+
+                             Hình 3.113. Bàn giao tiền thu hộ
+
+    Sau khi nộp tiền thu hộ, người giao hàng khai báo khoản vừa nộp và theo dõi kết
+quả kiểm nhận của cửa hàng. Nếu có chênh lệch, người giao và quản trị viên có thể đối
+chiếu lại các lần nộp tiền của cùng một đơn.
+
+
+
+
+                                           140
+Bảng lương cá nhân
+
+
+
+
+                            Hình 3.114. Bảng lương cá nhân
+
+    Người giao hàng chọn tháng để xem thu nhập và kiểm tra số nhiệm vụ được tính
+công trong kỳ. Sau khi cửa hàng thanh toán, người giao có thể đối chiếu số tiền thực
+nhận với bảng lương của mình.
+
+
+
+
+                                         141
+3.13 Mô hình lớp, trạng thái và hoạt động
+3.13.1 Mô hình lớp của giao dịch bán
+     Mô hình diễn tả lớp nghiệp vụ ở mức khái niệm. Một đơn chưa liên kết có thể thiếu
+tài khoản khách hàng. Mỗi dòng của đơn gắn một sản phẩm, đồng thời giữ thông tin bán
+độc lập với dữ liệu hiện tại. Dòng đổi tham chiếu mặt hàng nguồn để giới hạn lượng có
+thể đổi.
+
+
+
+
+                       Hình 3.115. Mô hình lớp của giao dịch bán
+
+     Khi có nhiều lần đổi liên tiếp, định danh lần đổi nguồn bổ sung ngữ cảnh cho dòng
+hàng. Đây là lý do chỉ dùng mã sản phẩm sẽ không phân biệt được món mới nhận và
+món còn lại từ lần mua gốc.
+
+
+
+
+                                         142
+3.13.2 Mô hình lớp của nghiệp vụ mua hàng
+    Đơn mua và phiếu nhập có vòng đời riêng. Đơn chưa nhận hàng chưa có phiếu.
+Phiếu nhập thủ công có thể tồn tại độc lập với đơn mua. Quan hệ tùy chọn hai đầu cho
+phép biểu diễn cả hai tình huống.
+
+
+
+
+                    Hình 3.116. Mô hình lớp của nghiệp vụ mua hàng
+
+    Thông tin mặt hàng đặt mua thể hiện góc nhìn của giao dịch. Khi đối tác đổi tên
+hoặc danh mục được chỉnh sửa, chứng từ vẫn cần giữ nội dung tại lúc đặt. Các phép toán
+trong sơ đồ mô tả trách nhiệm của lớp ở mức phân tích.
+
+
+
+
+                                         143
+3.13.3 Trạng thái của đơn bán
+       Trạng thái đã giao và đã hủy khép lại tiến trình chính của đơn bán. Chúng có thể
+mở ra công việc khác như kiểm hàng, xử lý khoản chuyển đến muộn hoặc nhận yêu cầu
+đổi. Hình chỉ biểu diễn các bước thuộc vòng đời đơn, lược bỏ điều kiện riêng theo vai
+trò.
+
+
+
+
+                            Hình 3.117. Trạng thái của đơn bán
+
+       Quyền hủy ở mỗi bước khác nhau. Ví dụ, khách không thể tự hủy sau khi hàng đã
+xuất phát. Nếu cửa hàng xử lý hủy trong chặng giao, số lượng trở lại kho phải theo kết
+quả kiểm nhận.
+
+
+
+
+                                           144
+3.13.4 Hoạt động xét điều kiện đổi hàng
+    Hai câu hỏi được kiểm tra theo thứ tự. Dòng hàng còn quyền đổi mới được xét
+phương án thay thế. Khi hai món thay được chọn, tổng đơn giá của cả hai phải nằm trong
+giới hạn áp dụng cho một đơn vị trả.
+
+
+
+
+                      Hình 3.118. Hoạt động xét điều kiện đổi hàng
+
+    Một yêu cầu qua bước này còn phải được kiểm tra chứng cứ, chủ sở hữu và tồn
+thay tại lúc duyệt. Phân tách hai thời điểm giúp tránh diễn giải việc tiếp nhận yêu cầu
+thành cam kết đã giữ hàng.
+
+
+
+
+                                          145
+3.13.5 Hoạt động kiểm kê một ngăn kho
+     Ngăn kho là lượng gắn với một lô cụ thể hoặc phần chưa phân lô của sản phẩm.
+Nhân viên ghi số trên sổ khi bắt đầu kiểm đếm, sau đó nhập số thực tế. Hai nhánh dừng
+tương ứng với sai lệch phiên bản và dữ liệu nhập chưa hợp lệ.
+
+
+
+
+                      Hình 3.119. Hoạt động kiểm kê một ngăn kho
+
+     Nếu số dư đã thay đổi, cần xem giao dịch bán, nhận hoặc điều chuyển xen giữa
+trước khi kiểm lại. Tự động lấy chênh lệch từ số cũ có thể làm cùng một lần xuất kho bị
+trừ hai lần.
+
+
+
+
+                                         146
+3.13.6 Hoạt động kiểm soát quyết toán lương
+    Mô hình bắt đầu khi quản trị viên đã tập hợp chứng từ. Kỳ lương phải đủ điều kiện
+xử lý. Dữ liệu dùng để chốt cần khớp dữ liệu đã được kiểm tra, bao gồm công, nhiệm
+vụ và các khoản điều chỉnh.
+
+
+
+
+                   Hình 3.120. Hoạt động kiểm soát quyết toán lương
+
+    Khi một ca vừa được cập nhật, người duyệt cần xem số tiền tính lại trước khi tiếp
+tục. Kết quả thành công tạo căn cứ để nhân viên đối chiếu và xác nhận đã nhận tiền ở
+bước sau.
+
+
+
+
+                                         147
+                             Chương 4. THỬ NGHIỆM
+4.1 Thiết kế thử nghiệm gợi ý
+      Sau khi phân tích cách tính điểm ở chương 3, đề tài tiến hành thử nghiệm để tìm
+hiểu hai vấn đề. Thứ nhất, các sản phẩm không đáp ứng yêu cầu của khách có bị loại
+khỏi danh sách hay không? Thứ hai, khi có nhiều sản phẩm cùng phù hợp, hệ thống ưu
+tiên hiển thị sản phẩm nào? Để trả lời hai câu hỏi này, phần thử nghiệm sử dụng lại hai
+phương thức tokens và suggest của lớp RecommendationService và thay dữ liệu truy
+vấn từ kho bằng danh sách 15 sản phẩm giả lập trên JDK 21.
+
+                         Bảng 4.1. Cấu hình 15 sản phẩm giả lập
+
+Thuộc tính            Giá trị mặc định               Ngoại lệ theo ID
+
+Giá                   180.000 đồng                   ID 3 giá 180.001 đồng
+
+Tồn                   Một đơn vị                     ID 2 hết hàng
+
+Loại da               oily                           ID 5 là dry
+
+Danh mục              Nhóm 1                         ID 6, 14, 15 thuộc nhóm 2
+
+Thành phần            Water                          ID 4 ghi Water, PARFUM kèm
+                                                     khoảng trắng cuối. ID 7 ghi
+                                                     Fragrance.
+
+      Ở trường hợp đầu tiên, khách khai báo da dầu, ngân sách 180.000 đồng và muốn
+tránh thành phần parfum. Khách chưa giới hạn danh mục sản phẩm. Các trường hợp tiếp
+theo lần lượt thay đổi từng điều kiện để xem danh sách gợi ý thay đổi như thế nào. Riêng
+trường hợp cuối tăng ngân sách thêm một đồng và bỏ yêu cầu tránh thành phần để kiểm
+tra hai sản phẩm trước đó bị loại.
+
+      Chương trình nhận danh sách theo thứ tự mã giảm dần và ghi lại mã cùng điểm của
+từng sản phẩm được trả về. Phạm vi thử nghiệm chỉ gồm phần xử lý gợi ý trong bộ nhớ.
+Các thao tác đăng nhập, truy vấn cơ sở dữ liệu và phân tích ảnh được xem xét riêng.
+
+
+
+
+                                          148
+4.2 Kết quả thử nghiệm gợi ý
+                              Bảng 4.2. Kết quả thực thi mã Java
+
+Ca      Thay đổi so với gốc                  ID theo thứ tự trả về        Số món
+
+G1      Giữ cấu hình gốc                     1, 6, 7, 8, 9, 10, 11, 12    8
+
+G2      Ngân sách 179.999 đồng               Rỗng                         0
+
+G3      Chuyển sang da khô                   5                            1
+
+G4      Chỉ lấy nhóm 2                       6, 14, 15                    3
+
+G5      Tránh cả parfum và fragrance         1, 6, 8, 9, 10, 11, 12, 13   8
+
+G6      Ngân sách 180.001 đồng, bỏ điều      1, 3, 4, 6, 7, 8, 9, 10      8
+        kiện tránh
+
+     Trong trường hợp G1, có 11 trên tổng số 15 sản phẩm đáp ứng yêu cầu. Bốn sản
+phẩm còn lại lần lượt bị loại vì hết hàng, vượt ngân sách, chứa thành phần khách muốn
+tránh hoặc không phù hợp với loại da đã chọn. Do hệ thống chỉ hiển thị tối đa tám sản
+phẩm, ba sản phẩm có mã lớn nhất không xuất hiện trong danh sách. Qua sáu lần thử,
+cả 28 lượt sản phẩm được trả về đều có cùng mức điểm là 70.
+
+4.2.1 Mức độ đa dạng
+     Ở G1, nhóm 2 có ba trong 11 ứng viên, tương đương 27,3%, nhưng chỉ chiếm một
+trong tám vị trí hiển thị, tương đương 12,5%. Tỷ lệ này minh họa ảnh hưởng của giới
+hạn và thứ tự ID trên bộ dữ liệu giả lập. Muốn kết luận về thiên lệch của danh mục thực
+tế cần lặp lại trên nhiều phân bố mã và nhiều hồ sơ.
+
+     Khi so sánh G1 với G5, có thể thấy sản phẩm số 7 vẫn xuất hiện nếu khách chỉ nhập
+“parfum”. Đến khi khách bổ sung “fragrance”, sản phẩm này mới bị loại và sản phẩm
+số 13 được đưa vào danh sách. Kết quả cho thấy cách ghi tên thành phần trên nhãn ảnh
+hưởng trực tiếp đến khả năng lọc của hệ thống.
+
+
+
+
+                                             149
+4.3 Đối chiếu phương án xếp hạng
+       Để xem việc thay đổi thứ tự ảnh hưởng như thế nào đến danh sách gợi ý, đề tài thử
+tính bằng tay một phương án chọn luân phiên giữa hai nhóm sản phẩm của G1. Nhóm
+thứ nhất có các mã 1, 7, 8, 9, 10, 11, 12 và 13. Nhóm thứ hai có các mã 6, 14 và 15. Mỗi
+lượt chọn một sản phẩm theo thứ tự mã tăng dần trong từng nhóm. Khi một nhóm hết
+sản phẩm, các vị trí còn lại được lấy từ nhóm kia.
+
+                        Bảng 4.3. So sánh trên cùng tập ứng viên G1
+
+Tiêu chí                Thứ tự hiện hành              Luân phiên nhóm, tính tay
+
+Tám ID đầu              1, 6, 7, 8, 9, 10, 11, 12     1, 6, 7, 14, 8, 15, 9, 10
+
+Số nhóm xuất hiện       2                             2
+
+Số vị trí của nhóm 2    1                             3
+
+Vi phạm luật lọc theo   0                             0
+chuỗi
+
+       Cả hai cách sắp xếp đều đưa sản phẩm của hai nhóm vào danh sách. Tuy nhiên, số
+vị trí dành cho nhóm thứ hai tăng từ một lên ba khi chọn luân phiên. Kết quả này chỉ
+cho biết các nhóm được phân bố như thế nào. Để xác định cách sắp xếp nào hữu ích hơn,
+cần biết khách muốn so sánh nhiều loại sản phẩm hay chỉ muốn tìm một loại serum cụ
+thể.
+
+       Để đánh giá chất lượng xếp hạng, cần bổ sung hồ sơ có mục tiêu chăm sóc, nhãn
+công dụng đã kiểm tra và đánh giá độc lập của người dùng cho từng ứng viên. Có thể
+tính tỷ lệ sản phẩm được người dùng chọn là phù hợp trong tám vị trí đầu, sau đó so
+sánh các phương án trên cùng hồ sơ. Những hồ sơ có ít hơn tám ứng viên cần báo cáo
+riêng để tránh nhầm thiếu nguồn cung với chất lượng sắp xếp thấp.
+
+
+
+
+                                                150
+4.4 Kiểm thử nghiệp vụ
+    Bộ kiểm thử của Mộc gồm 400 trường hợp thuộc 27 nhóm nghiệp vụ [7]. Phụ lục
+A thống kê số trường hợp của từng nhóm, còn phụ lục C trình bày tiêu chí đánh giá. Hai
+ví dụ dưới đây minh họa cách xác định kết quả mong đợi trước khi thực hiện kiểm thử.
+
+4.4.1 Lợi nhuận tháng và lương chưa trả
+    Giả sử kỳ kiểm thử độc lập chỉ có một đơn giao thành công và đã thu đủ. Khách
+mua hai chai Serum Mây và một chai Serum Nắng. Đơn không giảm giá. Chi phí phát
+sinh gồm 20.000 đồng bao bì và một bảng lương cố định 80.000 đồng chưa trả.
+
+                     Bảng 4.4. Giá trị đối chiếu cho BC-01 và BC-02
+
+Mặt hàng                    Số chai       Đơn giá bán    Vốn mỗi chai Lãi gộp
+
+Serum Mây                   2             180.000        100.000      160.000
+
+Serum Nắng                  1             100.000        60.000       40.000
+
+    Doanh thu bằng 2 × 180.000 + 100.000 = 460.000 đồng. Giá vốn bằng 2 × 100.000
++ 60.000 = 260.000 đồng. Lãi gộp là 200.000 đồng. Trừ lương và bao bì cho lợi nhuận
+ước tính 100.000 đồng. Khi quản trị viên trả lương, số chưa chi giảm từ 80.000 về 0 và
+lợi nhuận vẫn là 100.000 đồng.
+
+4.4.2 Phân trang thiếu tổng tiền
+    Với DH-18, gọi GET /api/orders?sort=PRICE_DESC&before=102 trong phiên
+hợp lệ, thay 102 bằng ID cuối trang thử. Kết quả mong đợi là HTTP 400 với thông báo
+“Thiếu tổng tiền để phân trang theo giá”. Gửi lại với beforeTotal đúng và kiểm tra cả
+hai trang để xác định có bỏ sót hoặc lặp đơn bằng giá hay không.
+
+
+
+
+                                          151
+4.5 Kết quả kiểm thử tự động đã lưu
+     Mười tệp tổng hợp Maven Surefire trong thư mục backend/target/surefire-reports
+ghi nhận 51 lượt kiểm thử, không có lỗi, thất bại hoặc lượt bỏ qua tại thời điểm các tệp
+được tạo [8]. Mỗi tệp mô tả một lớp kiểm thử và có thể được sinh ở lần chạy khác nhau.
+
+                        Bảng 4.5. Số lượt theo lớp kiểm thử đã lưu
+
+Lớp kiểm thử                         Số lượt      Thất bại       Lỗi    Bỏ qua
+
+ReviewModerationTest                 6            0              0      0
+
+AdminMfaTest                         1            0              0      0
+
+AuthJwtTest                          3            0              0      0
+
+DraftEditTest                        3            0              0      0
+
+ImportIntegrationTest                13           0              0      0
+
+PublishValidationTest                5            0              0      0
+
+CloudinaryProductImagesTest          2            0              0      0
+
+SepayVaWebhookTest                   9            0              0      0
+
+ProductImageTest                     8            0              0      0
+
+ShopIntegrationTest                  1            0              0      0
+
+     Chẳng hạn, báo cáo của lớp ShopIntegrationTest chỉ ghi nhận một lượt kiểm tra
+hạn mức thu hộ. Kết quả này chưa phản ánh toàn bộ quá trình mua hàng và giao nhận.
+Mặt khác, một phương thức kiểm thử tự động có thể kiểm tra nhiều điều kiện trong cùng
+một lần chạy. Vì vậy, không thể lấy 51 lượt chạy chia cho 400 ca nghiệp vụ để xác định
+tỷ lệ kiểm thử đã hoàn thành.
+
+4.6 Giới hạn của kết quả
+     Kết quả sáu cấu hình ở mục 4.2 được tạo trực tiếp từ logic gợi ý. Các phép tính ở
+mục 4.4 là chuẩn đối chiếu. Để xác nhận trên hệ thống tích hợp cần lưu phiên bản triển
+khai, dữ liệu trước và sau, kết quả thực tế cùng bằng chứng đã loại thông tin cá nhân.
+
+
+
+
+                                           152
+4.7 Xử lý các trường hợp ngoại lệ
+                         Bảng 4.6. Điểm phục hồi và tiêu chí kiểm tra
+
+Sự cố                    Hành động phục hồi                Dữ liệu cần kiểm tra
+
+Mất mạng ngay sau        Tra cứu hoặc gửi lại cùng khóa    Một đơn, tồn giảm đúng một lần
+khi đặt
+
+Phản hồi thanh toán      Đối chiếu giao dịch với trạng     Đơn đã hủy vẫn có lịch sử giao
+đến trễ                  thái mới nhất                     dịch đến muộn
+
+Hai người duyệt cùng     Đọc lại phiên bản và số lượng     Không phân bổ vượt lượng thực có
+lúc                      còn lại
+
+Không liên hệ được       Cập nhật sự cố và xác định nơi    Người giữ và lịch giao lại
+khách                    giữ kiện
+
+Đổi bị từ chối sau lấy   Theo dõi việc trao trả hiện vật   Xác nhận khách đã nhận lại
+hàng
+
+Ảnh không đủ chất        Thông báo lý do và cho phép       Ảnh không đạt dừng ở bước kiểm
+lượng                    chụp lại                          tra
+
+Dòng cũ thiếu vốn        Dùng vốn hiện tại và đếm dòng     Có thể giải thích chênh lệch báo
+                         ước tính                          cáo
+
+     Khi kiểm thử cạnh tranh, hai yêu cầu cần cùng xuất phát từ một trạng thái ban đầu.
+Ví dụ, hai quản trị viên cùng thấy một sản phẩm thay thế còn đúng một đơn vị. Nếu cả
+hai yêu cầu đổi cùng được duyệt, việc kiểm tra riêng mã phản hồi sẽ bỏ qua khả năng
+cấp trùng hàng. Cần đọc lại lượng đã phân bổ, số yêu cầu được duyệt và số còn khả dụng
+trong cùng đợt thử.
+
+     Đối với tích hợp bên thứ ba, phản hồi mô phỏng giúp tái tạo chính xác lỗi mạng
+hoặc thông báo đến sai thứ tự. Thử nghiệm với môi trường của nhà cung cấp vẫn cần
+thiết để kiểm tra cấu hình thực tế, cách gửi lại sự kiện và dữ liệu trên chứng từ.
+
+
+
+
+                                                153
+                            Chương 5. KẾT LUẬN
+5.1 Đối chiếu kết quả với mục tiêu
+     Qua quá trình thực hiện đề tài, website Mộc đã hỗ trợ khách hàng tìm kiếm sản
+phẩm theo loại da, đặt mua và theo dõi đơn hàng. Về phía cửa hàng, các chức năng quản
+lý kho, phân công giao hàng và đối soát giúp nhân viên theo dõi từng giao dịch từ khi
+tiếp nhận đến khi hoàn tất. Riêng với chức năng gợi ý, kết quả thử nghiệm cho thấy hệ
+thống đã lọc được sản phẩm theo các điều kiện đã khai báo, nhưng cách tính điểm hiện
+tại chưa giúp phân biệt mức độ phù hợp giữa những sản phẩm cùng vượt qua bước lọc.
+
+Mục tiêu đề cương     Căn cứ quan sát                 Giới hạn đánh giá
+
+Quản lý sản phẩm      Quy trình nhập nháp, xuất bản   Cần đối chiếu độ đầy đủ của nhãn
+                      và quản lý kho                  thực tế
+
+Gợi ý cá nhân         Sáu cấu hình chạy tách biệt     Ứng viên cùng điểm, phụ thuộc ID
+
+Tư vấn theo nhu cầu   Hồ sơ có loại da, nhóm, ngân    Chưa có trọng số mục tiêu chăm
+                      sách và điều kiện tránh         sóc độc lập trong hàm đã khảo sát
+
+Đặt và theo dõi đơn   Dòng hàng lưu tại lúc mua,      Cần hoàn tất thử nghiệm liên vai
+                      quyền truy cập và lịch sử       trò
+
+Quản trị vận hành     Lô, công nợ, COD, ca và lương   Cần đối chiếu số thực tế trong kỳ
+                                                      độc lập
+
+5.2 Các vấn đề còn tồn đọng
+     Hạn chế dễ nhận thấy nhất là cách đối chiếu tên thành phần. Khi khách hàng và nhà
+cung cấp dùng hai tên khác nhau cho cùng một thành phần, hệ thống có thể bỏ sót sản
+phẩm mà khách muốn tránh. Ngoài ra, do các sản phẩm cùng đạt 70 điểm, những sản
+phẩm có mã lớn thường xuất hiện sau và có thể nằm ngoài tám vị trí hiển thị. Đề tài chưa
+có đủ dữ liệu từ người sử dụng thực tế để đánh giá mức độ ảnh hưởng của hai hạn chế
+này đến quyết định mua hàng.
+
+
+
+
+                                            154
+5.3 Hướng phát triển
+     Ưu tiên đầu tiên là xây dựng danh mục thành phần có tên chuẩn, cách viết khác và
+nguồn đối chiếu. Nhân viên cần xem được cả nhãn gốc lẫn tên đã ánh xạ, đặc biệt khi
+một cách viết có thể chỉ nhiều chất khác nhau. Các trường hợp chưa xác định cần có
+trạng thái chờ kiểm tra. Chỉ số theo dõi phù hợp là số tên chưa ánh xạ trên tổng số tên
+xuất hiện trong lô nhập.
+
+     Tiếp theo, cần thu thập mục tiêu chăm sóc dưới dạng thuộc tính có thể đối sánh với
+công dụng đã được kiểm tra. Luật loại trừ tiếp tục được áp dụng trước bước tính điểm.
+Có thể so sánh thứ tự ID hiện tại với thứ tự theo công dụng và phương án luân phiên
+nhóm trên cùng tập ứng viên. Mọi phương án cần báo cáo số vi phạm điều kiện bắt buộc
+bên cạnh chỉ số phù hợp do người dùng đánh giá.
+
+     Đề cương cũng đặt ra hướng gợi ý sản phẩm bổ sung. Để kiểm chứng chức năng
+này, cần phân biệt món có thể dùng bổ sung với món cùng nhóm để thay thế. Một quy
+tắc ghép nên giữ được nguồn căn cứ, điều kiện áp dụng và lý do hiển thị. Các sản phẩm
+bổ sung vẫn phải qua bước kiểm tra tồn, ngân sách và thành phần mà khách đã khai báo.
+
+     Về vận hành, cần lưu kết quả chạy theo từng phiên bản phần mềm và liên kết ca
+nghiệp vụ với bằng chứng kiểm thử. Khi thay đổi một điều kiện như thời hạn đổi hàng,
+nhóm phát triển có thể lần theo quan hệ này để chọn lại ca biên, kiểm tra giao diện và
+cập nhật đặc tả.
+
+     Từ những kết quả trên, hướng phát triển tiếp theo của Mộc là giúp khách hàng so
+sánh các sản phẩm đã đáp ứng yêu cầu ban đầu. Chẳng hạn, hai loại serum có thể cùng
+phù hợp với da dầu và nằm trong ngân sách, nhưng khách hàng lại ưu tiên dưỡng ẩm.
+Nếu công dụng được mô tả thống nhất và khách có thể khai báo mục tiêu này, hệ thống
+sẽ có thêm căn cứ để sắp xếp sản phẩm và giải thích thứ tự gợi ý.
+
+
+
+
+                                         155
+                             TÀI LIỆU THAM KHẢO
+     [1] Trương Nhã Nguyên. Mô tả luận văn Xây dựng website bán sản phẩm chăm
+sóc da. Tài liệu đăng ký đề tài và kế hoạch thực hiện 12 tuần.
+
+     [2] Dự án Mộc. Kiến trúc ứng dụng, phạm vi giao dịch và cơ chế tích hợp. Tệp
+docs/ARCHITECTURE.md.
+
+     [3] Dự án Mộc. Hợp đồng giao diện lập trình. Tệp docs/API.md, các mục
+Authentication, Profile and recommendations, Skin assessment, Orders, Exchanges and
+verified reviews, Parcel custody on original deliveries.
+
+     [4] Dự án Mộc. Mã nguồn Java, thư mục backend/src/main/java/vn/moc. Các lớp
+RecommendationService, OrderFilters, OrderService, AuthFilter, PayrollCalculation và
+FinanceController.
+
+     [5]      Dự        án      Mộc.         Lược          đồ    PostgreSQL       trong
+backend/src/main/resources/db/migration. Các phiên bản V58 đến V64 về nhân sự, sự
+cố, tiền lương, thu hộ, quản lý cửa hàng và bàn giao kiện.
+
+     [6] Dự án Mộc. Mã nguồn giao diện trong frontend/src/app và frontend/src/features.
+Các thành phần ProfileForm và SkinProductSuggestions.
+
+     [7] Dự án Mộc. Bộ 400 ca kiểm thử nghiệp vụ tiếng Việt, tệp Moc-400-Testiny-
+Viet.csv.
+
+     [8] Dự án Mộc. Báo cáo kiểm thử Maven Surefire lưu tại backend/target/surefire-
+reports và tài liệu docs/VERIFICATION.md. Bảng 4.5 tổng hợp các tệp văn bản tại thời
+điểm lập báo cáo.
+
+     [9]    Google     for    Developers.     Recommendation      systems     overview.
+https://developers.google.com/machine-learning/recommendation/overview/types
+
+     [10] PostgreSQL Global Development Group. PostgreSQL 16, mục 13.3, Explicit
+Locking. https://www.postgresql.org/docs/16/explicit-locking.html
+
+
+
+
+                                            156
+                       PHỤ LỤC A. PHẠM VI KIỂM THỬ
+Nhóm nghiệp vụ                Số ca   Nhóm nghiệp vụ                   Số ca
+
+Báo cáo và tài chính          11      Nhập kho, hạn dùng và kiểm kê    14
+
+Báo giá và đặt đơn            19      Nhập tệp và xuất bản             12
+
+Đánh giá và kiểm duyệt        9       Phân công và lịch giao           9
+
+Danh mục và sản phẩm          14      Phân quyền và khách hàng         14
+
+Đổi hàng và giao thay thế     32      Phục hồi và tương thích          7
+
+Giao hàng và sự cố            16      Quảng cáo và cửa hàng            10
+
+Giỏ hàng và địa chỉ           8       Quy lỗi và kháng nghị            12
+
+Hồ sơ, ca làm và nghỉ phép    17      SePay và đối soát chuyển khoản   17
+
+Hủy đơn và hoàn tồn           13      Tài khoản và phiên               17
+
+Khiếu nại và hoàn tiền        15      Thông báo theo vai trò           10
+
+Kiện hàng và bàn giao         16      Thu nộp và hạn mức tiền thu hộ   15
+
+Lịch sử và xử lý đơn          11      Tính lương và thanh toán         26
+
+Mã giảm và voucher trễ        16      Tư vấn da và gợi ý               26
+
+Nhà cung cấp và đơn mua       14      Tổng cộng                        400
+
+
+
+
+                                      157
+                PHỤ LỤC B. HƯỚNG DẪN MINH HỌA
+B.1 Nhập dữ liệu sản phẩm
+     Đăng nhập bằng tài khoản có quyền nhập danh mục. Tải mẫu nhập từ hệ thống và
+giữ nguyên tiêu đề cột. Chuẩn bị một dòng hợp lệ cùng một dòng có mã trùng để quan
+sát bước kiểm tra. Khi tên thành phần chứa dấu phẩy, giữ cả danh sách trong một trường
+CSV được bao bằng dấu nháy kép.
+
+     Mở bản xem trước, so số dòng được đọc với số dòng nguồn và xác định dòng bị
+báo lỗi. Sửa SKU hoặc thông tin thiếu trước khi xuất bản. Tra lại sản phẩm ở danh mục
+khách hàng để kiểm tra tên, giá và hình ảnh. Khi có hàng thực nhập, ghi phiếu nhập để
+xác lập số lượng và thông tin lô.
+
+B.2 Minh họa gợi ý
+     Chọn hai sản phẩm cùng nhãn da và còn hàng, trong đó một sản phẩm có thành
+phần cần tránh. Lưu hồ sơ với ngân sách bằng giá sản phẩm dự kiến giữ lại. Đọc lý do
+gợi ý, giảm ngân sách một đồng rồi so sánh hai danh sách. Khi danh mục có nhiều hơn
+tám ứng viên, cần kiểm tra thứ tự ID trước khi kết luận một sản phẩm bị loại.
+
+B.3 Minh họa giao dịch
+     Dùng tài khoản khách hàng thử đặt một đơn COD. Ghi lại số lượng trước khi mua
+và mã đơn sau khi xác nhận. Chuyển sang quản trị để phân công người có ca phù hợp.
+Trong phiên giao hàng, nhận kiện và hoàn tất quy trình giao thử. Cuối cùng, đối chiếu
+số tiền khách trả với số tiền quản trị đã kiểm nhận. Chỉ sử dụng bằng chứng giả lập và
+che dữ liệu cá nhân khi trình chiếu.
+
+
+
+
+                                         158
+                 PHỤ LỤC C. TIÊU CHÍ NGHIỆM THU
+    Phụ lục trình bày 400 tình huống theo bộ ca kiểm thử [7]. Cột cuối ghi điều kiện để
+kết luận đạt. Kết quả chạy độc lập của thuật toán và số liệu tự động đã lưu được trình
+bày tại chương 4.
+
+C.1 Báo cáo và tài chính
+Mã ca      Tình huống                   Tiêu chí chấp nhận
+
+BC-01      Lợi nhuận tháng              Doanh thu 460.000đ. Giá vốn 260.000đ. Tiền
+                                        lương 80.000đ, toàn bộ chưa trả. Chi phí bao bì
+                                        20.000đ. Lợi nhuận ước tính bằng 460.000 −
+                                        260.000 − 80.000 − 20.000 = 100.000đ.
+
+BC-02      Lương chưa chi               Chưa chi giảm 80.000 về 0. Tổng lương giữ
+                                        80.000, lợi nhuận không giảm lần hai.
+
+BC-03      Chi phí gửi lặp              Chỉ thêm một khoản. Tổng chi phí 30.000. Lợi
+                                        nhuận còn 90.000.
+
+BC-04      Chi phí không dương          Từ chối. Không thay đổi tổng hoặc danh sách chi
+                                        phí.
+
+BC-05      Giá vốn tại thời điểm mua    Tổng giá vốn của đơn vẫn là 260.000đ vì từng mặt
+                                        hàng đã được lưu giá vốn lúc bán.
+
+BC-06      Dòng cũ thiếu giá vốn        Số dòng phải ước tính giá vốn tăng 1, vốn dùng
+                                        70.000 cho Serum Nắng nên tổng vốn 270.000.
+
+BC-07      Nợ quá hạn                   Dư phải trả và quá hạn cùng 620.000. Hai số dư
+                                        hiện tại không phụ thuộc tháng xem.
+
+BC-08      Tiền thu tiền khi giao còn ở Tổng thu tiền khi giao chưa đối soát 30.000 nếu
+           người giao hàng              không có khoản mở khác.
+
+BC-09      Hai tiêu chí thời gian       Báo cáo thu tiền ghi ở tháng trước. Tài chính ghi
+                                        bán hàng ở tháng giao, không tính hai lần.
+
+BC-10      Hàng sắp hết                 Có Serum Mây và Serum Sương, không có Serum
+                                        Nắng hoặc Kem Rừng. Tối đa 25 mặt hàng đang
+                                        bán.
+
+BC-11      Độ dài báo cáo               366 ngày tính cả hai đầu được chấp nhận. 367
+                                        ngày bị từ chối.
+
+
+
+
+                                            159
+C.2 Báo giá và đặt đơn
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+DH-01   Báo giá không giữ hàng     Tạm tính và tổng 460.000, giảm 0, ngày giao dự
+                                   kiến 1–2 ngày. Tồn Serum Mây và Serum Nắng
+                                   vẫn lần lượt 20 và 12.
+
+DH-02   Đặt nhiều sản phẩm         Một đơn đang chờ, thu tiền khi giao chưa thu. Tồn
+                                   Serum Mây còn 18, Serum Nắng còn 11. Tên và
+                                   giá được lưu theo dòng.
+
+DH-03   Đặt lại sau mất phản hồi   Cùng mã đơn. Tổng số lượng đã trừ chỉ là 2 Serum
+                                   Mây và 1 Serum Nắng.
+
+DH-04   Phân biệt ý định mua mới   Hai mã đơn khác nhau. Còn 16 Serum Mây và 10
+                                   Serum Nắng.
+
+DH-05   Giá đổi sau báo giá        Từ chối vì dữ liệu đã thay đổi, không trừ kho. Báo
+                                   giá lại ra 470.000 đồng.
+
+DH-06   Thiếu một dòng hàng        Không có đơn mới. Tồn Serum Mây vẫn 20, không
+                                   giữ một phần.
+
+DH-07   Gộp dòng cùng mã           Một dòng Serum Mây số lượng 3, tổng 540.000
+                                   đồng.
+
+DH-08   Vượt giới hạn sau gộp      Từ chối tổng 100 cho cùng mã sản phẩm, không
+                                   trừ kho.
+
+DH-09   Đúng giới hạn số lượng     Đơn 17.820.000 đồng, còn 1 Serum Mây.
+
+DH-10   Giỏ trống                  Yêu cầu không hợp lệ. Không có báo giá 0 đồng
+                                   dùng để đặt.
+
+DH-11   Tranh mua món cuối         Chỉ một đơn thành công. Tồn Kem Rừng bằng 0,
+                                   bên còn lại được báo thiếu hàng.
+
+DH-12   Đặt không đăng nhập        Đơn chưa gắn tài khoản, có trong danh sách khách
+                                   vãng lai, tổng 180.000.
+
+DH-13   Gửi lại đơn vãng lai       Chỉ có một mã đơn. Tồn Serum Mây giảm đúng 1.
+
+DH-14   Tách trình duyệt khách     Không đọc được nội dung đơn hoặc thao tác hủy.
+
+DH-15   Liên kết đơn khách         Đơn xuất hiện một lần trong lịch sử Hà An. Quyền
+                                   xem bằng phiên khách cũ chấm dứt.
+
+DH-16   Đơn khách đã giao          Trước liên kết không gửi được đánh giá tài khoản.
+                                   Sau liên kết, Hà An có quyền theo hàng đã nhận.
+
+
+                                       160
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+DH-17   Lọc ngày ngược               Báo khoảng ngày không hợp lệ, không diễn giải
+                                     ngược hai cận.
+
+DH-18   Thiếu giá tại con trỏ phân   Máy chủ từ chối con trỏ không đầy đủ, không bỏ
+        trang                        qua đơn đồng giá.
+
+DH-19   Giới hạn số dòng giỏ         Chặn ngay vì vượt 50 dòng đầu vào, không thay
+                                     đổi tồn.
+
+
+
+
+                                         161
+C.3 Đánh giá và kiểm duyệt
+Mã ca   Tình huống               Tiêu chí chấp nhận
+
+DG-01   Đánh giá đã mua          Tự động duyệt, đánh giá công khai. Nếu Serum
+                                 Mây chưa có đánh giá, số lượng 1 và trung bình 5.
+
+DG-02   Đánh giá trước giao      Không có quyền đánh giá. Không thay đổi số sao
+                                 công khai.
+
+DG-03   Đánh giá ngoài đơn       Từ chối. Không có đánh giá mới cho Serum Nắng.
+
+DG-04   Vượt thang điểm          Không lưu vì chỉ cho phép 1–5 sao.
+
+DG-05   Dịch vụ kiểm duyệt lỗi   Lần đầu lưu ẩn chưa kiểm duyệt được. Lần hai
+                                 không tạo trùng, chưa tính vào sao công khai.
+
+DG-06   Duyệt và ẩn lại          Cần xem xét ban đầu ẩn, tiếp theo cửa hàng đã
+                                 duyệt rồi cửa hàng đã ẩn. Số lượng và điểm chỉ
+                                 tính khi hiện.
+
+DG-07   Đánh giá sau đổi hết     Serum Mây không còn để đánh giá. Có thể đánh
+                                 giá Serum Nắng và Kem Lá đã giao.
+
+DG-08   Đổi một phần             Còn quyền đánh giá Serum Mây do vẫn giữ 1, có
+                                 thêm Serum Nắng.
+
+DG-09   Tên người đánh giá       Có tên cuối của người mua nếu hợp lệ, dữ liệu
+                                 thiếu tên dùng nhãn chung, không lộ email.
+
+
+
+
+                                     162
+C.4 Danh mục và sản phẩm
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+SP-01   Tạo sản phẩm mới            Giá bán 180.000 đồng, vốn 100.000 đồng, tồn ban
+                                    đầu 0. Khách không thấy giá vốn.
+
+SP-02   Trùng mã sản phẩm           Từ chối. Chỉ có một sản phẩm mang mã sản phẩm
+                                    đó.
+
+SP-03   Gợi ý mã theo danh mục      Mã gợi ý không trùng sản phẩm đã có hoặc mã
+                                    nằm trong nháp.
+
+SP-04   Làm tròn và vốn mặc định    Giá bán 90.001 đồng. Giá vốn mặc định 70.000
+                                    đồng.
+
+SP-05   Giá bán tối thiểu           Cả hai trả giá bán 1 đồng.
+
+SP-06   Phần trăm ngoài miền        Từ chối, giá Serum Mây vẫn 180.000 đồng.
+
+SP-07   Sửa thông tin không chỉnh   Tên đổi. Tồn vẫn là 20 trước các giao dịch khác.
+        tồn
+
+SP-08   Ẩn và mở bán lại            Khách không mua được khi ẩn. Quản trị viên còn
+                                    dữ liệu và tồn. Mở lại tìm được Serum Mây.
+
+SP-09   Lưu trữ danh mục            Giá trị bị ẩn khỏi lựa chọn mới, liên kết cũ còn.
+                                    Khôi phục thấy lại.
+
+SP-10   Đổi tên loại da             Sản phẩm và hồ sơ đã lưu cùng dùng tên mới.
+
+SP-11   Thư viện ảnh                Ảnh bìa giữ nguyên, hai ảnh phụ hiển thị đúng thứ
+                                    tự sau tải lại.
+
+SP-12   Giới hạn ảnh phụ            Lần đầu thành công. Lần hai bị từ chối, vẫn còn 7
+                                    ảnh.
+
+SP-13   Tệp ảnh quá lớn             Từ chối tệp trên 5 MB. Không thay ảnh đã lưu.
+
+SP-14   Xóa ảnh phụ có chủ đích     Lần đầu giữ bộ ảnh cũ. Lần sau xóa ảnh phụ, vẫn
+                                    giữ ảnh bìa.
+
+
+
+
+                                        163
+C.5 Đổi hàng và giao thay thế
+Mã ca    Tình huống                 Tiêu chí chấp nhận
+
+DO-01    Đổi một lấy hai            Tổng 180.000 bằng giá Serum Mây đã mua. Có
+                                    một yêu cầu chờ duyệt, chưa trừ Serum Nắng và
+                                    Kem Lá.
+
+DO-02    Đổi vượt giá gốc           Bị từ chối do vượt 180.000. Không giữ hàng.
+
+DO-03    Chọn hai món giống nhau    Từ chối vì cần hai sản phẩm khác nhau.
+
+DO-04    Gộp hai lấy một            Đủ ngân sách 360.000. Trừ đúng 1 Serum Gió trị
+                                    giá 250.000, ghi nhận 2 đơn vị trả.
+
+DO-05    Gộp sai số lượng           Báo phải có đúng 2 đơn vị trả. Không tạo yêu cầu.
+
+DO-06    Thiếu video mở hộp         Yêu cầu video MP4 hoặc WebM. Không giữ hàng.
+
+DO-07    Quá số ảnh                 Từ chối do chỉ cho phép tối đa 3 ảnh.
+
+DO-08    Đúng hạn chót              Không tạo yêu cầu mới. Cửa sổ mặc định 7 ngày
+                                    hoặc theo số phút đã cấu hình.
+
+DO-09    Ngay trước hạn chót        Yêu cầu được tạo và vẫn tra cứu được sau khi hết
+                                    hạn.
+
+DO-10    Gửi lại khóa đổi           Trả trạng thái hiện tại, không tăng số yêu cầu hoặc
+                                    số món giữ.
+
+DO-11    Duyệt giữ hàng thay        Đã duyệt. Mỗi món giảm 1, hiện hàng đợi chờ
+                                    phân người lấy.
+
+DO-12    Hai yêu cầu tranh hàng cuối Chỉ một yêu cầu giữ được Kem Rừng, tồn không
+                                     âm. Yêu cầu kia không được duyệt dở dang.
+
+DO-13    Hủy trước lấy              Serum Nắng và Kem Lá được trả lại đúng một lần.
+                                    Không còn việc lấy hàng.
+
+DO-14    Từ chối yêu cầu            Hiển thị lý do. Đơn không còn món đủ điều kiện
+                                    tạo yêu cầu mới.
+
+DO-15    Ngày lấy sai               Không lưu phân công và ngày sai.
+
+DO-16    Nhãn và người nhận         Mỗi nhãn có mã vạch và QR khớp nhau, đúng liên
+                                    hệ đổi riêng, không dùng nhầm địa chỉ hiện tại.
+
+DO-17    Không lấy được hàng trả    Có trong lấy hàng thất bại, lưu lý do. Chặn hoàn
+                                    tất đến khi được phân lại.
+
+
+
+                                        164
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+DO-18   Nhận hàng đổi                Có thời điểm lấy hàng và ảnh lấy hàng. Vào chờ
+                                     kiểm tra, khách không còn tự hủy được.
+
+DO-19   Khách tự mang đến kho        Có mốc nhận và kiểm hàng. Có thể phân người
+                                     giao hàng thay.
+
+DO-20   Giao thay trước kiểm hàng    Bị từ chối. Chưa tạo lịch giao hàng thay.
+
+DO-21   Lịch hàng thay Thành phố     Ban đầu sau 1 ngày đến sau 2 ngày. Giữ ngày cam
+        Hồ Chí Minh                  kết gốc và lưu ngày giao dự kiến mới sau 3 ngày.
+
+DO-22   Lịch hàng thay ngoại tỉnh    Khoảng sau 3 ngày đến sau 4 ngày từ lần gán, khác
+                                     mốc cuối sau 5 ngày của đơn mua.
+
+DO-23   Giao đổi thiếu ảnh           Không hoàn tất yêu cầu. Serum Nắng và Kem Lá
+                                     vẫn được giữ.
+
+DO-24   Giao hàng thay thất bại      Lưu lý do, tạm dừng lượt lỗi. Sau phân lại chỉ
+                                     người được gán có thể giao.
+
+DO-25   Giao thay thành công         Yêu cầu đổi hoàn tất, có ảnh giao hàng. Kho
+                                     không trừ thêm Serum Nắng hoặc Kem Lá và
+                                     không tự nhập lại Serum Mây. Khách được tính
+                                     hạn đổi mới cho hai món vừa nhận.
+
+DO-26   Đổi tiếp hàng thay           Được tính trên giá Serum Nắng là 100.000. Không
+                                     tiêu lại quyền của Serum Mây.
+
+DO-27   Từ chối khi đã phân giao     Chặn giải phóng hàng thay cho đến khi kho xác
+                                     nhận còn đủ hàng.
+
+DO-28   Trả lại món bị từ chối       Nhả Serum Nắng và Kem Lá một lần. Từ chờ trả
+                                     lại khách sang đã trả lại khách.
+
+DO-29   Quyền xem đơn gốc khi đổi Minh xem được tóm tắt. Lan không tìm thấy thông
+                                  tin.
+
+DO-30   Chốt thay người giao         Từ chối. Chỉ người giao hàng đã phân công mới
+                                     được xác nhận giao hàng thay.
+
+DO-31   Ưu tiên cấu hình theo phút   Không nhận yêu cầu mới. Hạn trên chi tiết tính từ
+                                     giờ nhận cộng 10 phút.
+
+DO-32   Video quá dung lượng         Từ chối tệp vượt 20 MB. Không tạo hồ sơ đổi hoặc
+                                     giữ Serum Nắng.
+
+
+
+
+                                         165
+C.6 Giao hàng và sự cố
+Mã ca   Tình huống                    Tiêu chí chấp nhận
+
+VC-01   Lấy hàng tại kho              Đơn chuyển sang đang giao. Minh đang giữ kiện
+                                      và hệ thống ghi lại thời điểm xuất phát.
+
+VC-02   Giao COD và thu đủ tiền       Đơn đã giao, đã xác nhận thanh toán, có một lượt
+                                      thu 180.000 và một lần tính công.
+
+VC-03   Thu thiếu thu tiền khi giao   Báo cần thu 180.000. Đơn còn đang giao, chưa
+                                      phát sinh đối soát.
+
+VC-04   Thiếu ảnh giao                Không đánh dấu đã giao, chưa ghi nhận thu thu
+                                      tiền khi giao.
+
+VC-05   Ảnh vượt ngưỡng               Từ chối ảnh. Không hoàn tất đơn.
+
+VC-06   Giao đơn trả trước            Đã giao. Không phát sinh khoản phải nộp thu tiền
+                                      khi giao.
+
+VC-07   Thu trùng tiền trả trước      Yêu cầu thu 0, không ghi nhận thu tiền khi giao.
+
+VC-08   Ảnh minh chứng giao           Chủ đơn nhận JPEG riêng tư. Bình Minh không
+                                      xem được.
+
+VC-09   Không lấy được hàng           Trở về hàng đợi phân lại, kiện tại kho. Không mở
+                                      xét lỗi hoặc tăng lượt thất bại do khách.
+
+VC-10   Báo từ lần phân công cũ       Từ chối. Không đổi phân công Lan.
+
+VC-11   Người giao hàng không thể     Có một lần thất bại và một yêu cầu xét lỗi. Phải xử
+        tiếp tục                      lý kiện trước khi chuyển người.
+
+VC-12   Tai nạn khi đang giao         Không tự quy lỗi. Phải trả kho hoặc bàn giao đã
+                                      xác minh trước khi đổi người.
+
+VC-13   Khách hẹn lại                 Chưa tới ngày bị chặn. Đúng ngày Minh được bắt
+                                      đầu lại, cam kết gốc vẫn còn.
+
+VC-14   Hẹn ngày cũ                   Không chấp nhận. Lượt hiện tại vẫn đang giao.
+
+VC-15   Ba lần do khách               Mở yêu cầu xét lỗi khách. Chưa tự hủy và chưa
+                                      cộng tồn. Chặn phân tiếp khi chờ duyệt.
+
+VC-16   Duyệt lỗi khách sau ba lần    Đơn hủy, một lỗi khách có hiệu lực. Chờ kiểm
+                                      hàng hoàn về trước khi cộng tồn.
+
+
+
+
+                                          166
+C.7 Giỏ hàng và địa chỉ
+Mã ca    Tình huống               Tiêu chí chấp nhận
+
+GH-01    Thêm và lưu giỏ          Serum Mây có 2, Serum Nắng có 1. Tổng trước
+                                  giảm là 460.000 đồng.
+
+GH-02    Đổi số lượng và xóa      Chỉ còn Serum Nắng, tổng 100.000 đồng. Xóa
+                                  Serum Nắng thì giỏ trống.
+
+GH-03    Sản phẩm ngừng bán sau   Khách được báo thay đổi. Không tạo đơn chứa
+         khi thêm                 Serum Nắng.
+
+GH-04    Địa chỉ lần đầu          Chưa có địa chỉ lưu sẵn. Khu vực giao mặc định là
+                                  Thành phố Hồ Chí Minh.
+
+GH-05    Ưu tiên địa chỉ đã lưu   Đúng người nhận, số điện thoại, địa chỉ và khu vực
+                                  ngoài Thành phố Hồ Chí Minh. Báo giá dự kiến 3–
+                                  5 ngày.
+
+GH-06    Địa chỉ lịch sử          Đơn cũ giữ địa chỉ Thành phố Hồ Chí Minh. Bình
+                                  Minh không thấy địa chỉ Hà An.
+
+GH-07    Số điện thoại sai        Báo sai số điện thoại. Không trừ tồn hoặc tạo đơn.
+
+GH-08    Độ dài địa chỉ           Bị từ chối vì dưới 10 ký tự. Tồn Serum Mây không
+                                  đổi.
+
+
+
+
+                                      167
+C.8 Hồ sơ, ca làm và nghỉ phép
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+NS-01   Gửi hồ sơ đầu tiên         Trạng thái chưa có hồ sơ chuyển đang chờ. Chưa
+                                   được nhận đơn.
+
+NS-02   Thiếu ca đầu               Yêu cầu ít nhất một ca chưa kết thúc, hồ sơ chưa
+                                   được duyệt.
+
+NS-03   Số căn cước thiếu chữ số   Báo lỗi định dạng 12 chữ số. Không lưu bản sai.
+
+NS-04   Ngân hàng trả lương        Lưu đúng tên ngắn của ngân hàng và số tài khoản
+                                   kể cả số 0 đầu.
+
+NS-05   Duyệt đúng phiên bản       Hồ sơ được duyệt. Người giao hàng có thể làm
+                                   việc ngay trong phiên đăng nhập hiện tại.
+
+NS-06   Duyệt hồ sơ cũ             Từ chối vì dữ liệu đã thay đổi, bản mới vẫn đang
+                                   chờ. Không cấp quyền dựa trên thông tin cũ.
+
+NS-07   Trả hồ sơ                  Yêu cầu bổ sung làm ngừng quyền vận hành. Gửi
+                                   lại sang đang chờ để duyệt mới.
+
+NS-08   Trả không có lý do         Bị từ chối, giữ đã duyệt.
+
+NS-09   Dữ liệu nhân sự            Chỉ xem được của mình. Danh sách tìm người giao
+                                   hàng không chứa số căn cước hoặc tài khoản ngân
+                                   hàng.
+
+NS-10   Ca 93 ngày                 Tạo 93 ca, không làm mất duyệt hồ sơ.
+
+NS-11   Ca 94 ngày                 Từ chối cả khoảng, không tạo lẻ từng ngày.
+
+NS-12   Ca chồng giờ               Không thêm ca xung đột.
+
+NS-13   Đi muộn và ra ca           Muộn 15 phút, làm 525 phút. Có đủ hai mốc chấm.
+
+NS-14   Chấm lặp                   Không ghi đè thời điểm lần đầu hoặc cộng thời
+                                   gian hai lần.
+
+NS-15   Xin nghỉ trước ca          Đang chờ rồi đã duyệt. Ca không còn đủ điều kiện
+                                   cho phân công mới.
+
+NS-16   Từ chối nghỉ               Bị từ chối. Ca hợp lệ trở lại nếu chưa kết thúc.
+
+NS-17   Xin nghỉ sau chấm vào      Bị từ chối, mốc vào vẫn còn.
+
+
+
+
+                                       168
+C.9 Hủy đơn và hoàn tồn
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+HU-01   Khách tự hủy hai lần       Đơn đã hủy. Tồn Serum Mây từ 19 về đúng 20,
+                                   không tăng thêm.
+
+HU-02   Thu tiền khi giao đã xác   Không thể tự hủy. Tồn Serum Mây vẫn 19.
+        nhận
+
+HU-03   Hủy SePay trước khi lấy    Hủy thành công, hoàn tồn ngay và đưa vào danh
+                                   sách chờ hoàn tiền theo biên nhận đã xác minh.
+
+HU-04   Đã có lần xuất phát        Bị từ chối. Không phát sinh khoản hoàn, kiện vẫn
+                                   đang giao.
+
+HU-05   Có khoản chờ xác minh      Khách không tự hủy được. Kho không được cộng
+                                   lại.
+
+HU-06   Cửa hàng hủy trước giao    Hủy ngay, lưu lý do, trả đủ 1 Serum Mây, không
+                                   tạo việc nhận kiện về.
+
+HU-07   Hủy khi đang giao          Đã hủy, hàng đang về kho. Tồn Serum Mây vẫn 19
+                                   đến khi nhận và kiểm hàng.
+
+HU-08   Nhập lại toàn bộ           Kho đã nhận hàng. Tồn Serum Mây về 20 và
+                                   Serum Nắng về 12 đúng một lần.
+
+HU-09   Nhập lại một phần          Tồn Serum Mây từ 18 lên 19, Serum Nắng giữ 11.
+                                   Lưu đúng từng số lượng tốt và đóng việc nhận
+                                   hàng.
+
+HU-10   Thiếu dòng kiểm hàng       Bị từ chối. Vẫn hàng đang về kho và không cộng
+                                   tồn từng phần.
+
+HU-11   Vượt số lượng trả          Báo số lượng không hợp lệ, kho vẫn còn 18 Serum
+                                   Mây và 11 Serum Nắng.
+
+HU-12   Không nhập lý do hư hỏng   Chưa đóng việc nhận hàng. Bắt buộc bổ sung lý
+                                   do.
+
+HU-13   Hủy sau giao thành công    Từ chối. Không đổi trạng thái, tồn hoặc tiền.
+
+
+
+
+                                       169
+C.10 Khiếu nại và hoàn tiền
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+KN-01   Thiếu bằng chứng chuyển     Yêu cầu ảnh. Không tạo hồ sơ khiếu nại.
+        tiền
+
+KN-02   Báo chuyển tiền chưa ghi    Còn yêu cầu mở trong khiếu nại thanh toán và yêu
+        nhận                        cầu cần xem xét. Đơn không tự hủy khi đang xét.
+
+KN-03   Duyệt đã nhận đủ tiền       Đơn đã xác nhận và đã thanh toán, ghi nhận người
+                                    duyệt, cho phép phân giao.
+
+KN-04   Đã chuyển thiếu             Không bỏ qua chênh lệch để giao đơn 180.000.
+                                    Cần đối soát đủ.
+
+KN-05   Bác báo cáo chưa chuyển     Báo cáo bị từ chối, đơn đã hủy với lý do bác báo
+                                    cáo thanh toán. Trả tồn một lần.
+
+KN-06   Bằng chứng nội bộ           Nhân viên và quản trị viên thấy nội dung nghiệp
+                                    vụ. Khách chỉ xem bằng chứng của khách và quyết
+                                    định dành cho khách.
+
+KN-07   Chưa nhận hàng còn nợ thu   Chặn mở lại giao hàng đến khi kết thúc đối soát
+        tiền khi giao               thu tiền khi giao gốc.
+
+KN-08   Duyệt khách chưa nhận       Đơn về đã xác nhận, lượt giao thất bại, giữ chứng
+        hàng                        cứ trong hồ sơ. Xét quyền giữ kiện trước khi giao
+                                    lại, ghi lỗi Minh.
+
+KN-09   Từ chối thiếu ảnh           Yêu cầu bổ sung ảnh, hồ sơ vẫn mở.
+
+KN-10   Hoàn tự động theo biên      Chỉ hoàn một lần cho biên nhận, trạng thái hoàn
+        nhận                        tiền=đã hoàn tiền, số tiền 180.000.
+
+KN-11   Chặn hoàn kép               Không tạo thêm khoản hoàn ngoài cùng số tiền
+                                    đang xử lý.
+
+KN-12   Hoàn tự động quá lâu        Hiển thị cần xem xét để xử lý. Không tự kết luận
+                                    đã hoàn tiền.
+
+KN-13   Hoàn theo tài khoản khách   Chờ khách bổ sung tài khoản rồi chờ hoàn tiền thủ
+                                    công rồi đã hoàn tiền. Xóa thông tin nhận tiền sau
+                                    hoàn. Khách thấy ảnh biên nhận.
+
+KN-14   Gửi ngân hàng quá sớm       Từ chối. Không lưu tài khoản vào yêu cầu đang
+                                    mở.
+
+KN-15   Nhân viên xem ngân hàng     Chỉ quản trị viên thấy tài khoản đích khi đang chờ
+                                    chuyển. Nhân viên An không được ghi hoàn.
+
+
+                                        170
+C.11 Kiện hàng và bàn giao
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+KH-01   Trả kiện đang giao về kho   Lần lượt đã yêu cầu trả kho, chờ kho kiểm nhận,
+                                    tại kho. Được phân lại, tồn Serum Mây vẫn 19.
+
+KH-02   Nhận kho sai thứ tự         Không nhận kho được. Kiện còn đã yêu cầu trả
+                                    kho.
+
+KH-03   Bàn giao đúng quy trình     Lan trở thành người giữ, bắt đầu chặng mới. Minh
+                                    không còn quyền giao. Lưu ảnh và các mốc.
+
+KH-04   Bàn giao thiếu ảnh          Từ chối, đã bàn giao vẫn false. Lan chưa nhận
+                                    được.
+
+KH-05   Chưa giao đã nhận           Hệ thống chặn thao tác. Kiện chưa được đánh dấu
+                                    đã nhận.
+
+KH-06   Người nhận mất điều kiện    Đánh giá lại điều kiện và chặn duyệt. Chưa chuyển
+                                    quyền giữ cho Lan.
+
+KH-07   Thu hồi bàn giao            Người giao hàng đang giữ kiện thuộc Minh. Xóa
+                                    người kế nhiệm và cờ giao nhận.
+
+KH-08   Hủy đơn khi đang bàn giao   Bị chặn. Chưa hoàn tồn hoặc hoàn tiền.
+
+KH-09   Hai thao tác cùng phiên bản Chỉ yêu cầu trả kho có hiệu lực. Không tạo đồng
+                                    thời hai luồng.
+
+KH-10   Thất lạc rồi tìm lại        Khi mất không giao tiếp. Sau khôi phục về tại kho.
+                                    Không tự trừ lương.
+
+KH-11   Hỏng kiện                   Trạng thái kiện hỏng, chặn giao thông thường, có
+                                    sự kiện để xem xét.
+
+KH-12   Cảnh báo Thành phố Hồ Chí Hạn 13:00. Mức cảnh báo lần lượt 1, 2 và 3. Chưa
+        Minh                      tự đổi người giữ.
+
+KH-13   Quá hạn 30 phút             Mức 4, một yêu cầu xét lỗi. Chặn nhận việc mới và
+                                    lấy thêm hàng, không tự bàn giao.
+
+KH-14   Giải trình đúng lúc         Đã lưu giải trình của Minh. Không mở xét lỗi vì
+                                    thiếu giải trình khi quá hạn 30 phút.
+
+KH-15   Gia hạn tối thiểu           14 phút bị từ chối. 15 phút hợp lệ, hạn mới 13:15,
+                                    giữ ngày cam kết khách.
+
+KH-16   Đơn ngoại tỉnh              Hạn là 00:00 ngày sau ngày hẹn tại Việt Nam,
+                                    không áp mốc 4 giờ của Thành phố Hồ Chí Minh.
+
+
+                                        171
+C.12 Lịch sử và xử lý đơn
+Mã ca    Tình huống                  Tiêu chí chấp nhận
+
+DS-01    Quyền sở hữu đơn            Không có đơn chờ xác nhận trong danh sách Bình
+                                     Minh. Không trả thông tin chi tiết.
+
+DS-02    Giữ thông tin lúc mua       Dòng Serum Mây vẫn mang tên cũ, số lượng 1 và
+                                     giá 180.000 đồng.
+
+DS-03    Phân trang khi cùng giá     Ba đơn cùng giá xuất hiện đủ, đúng một lần mỗi
+                                     mã số theo thứ tự tăng.
+
+DS-04    Ngày Việt Nam và mã đơn     Bao gồm cả đầu và cuối hôm nay, loại đơn ngày kế
+                                     tiếp. Lọc mã chỉ còn dữ liệu đích.
+
+DS-05    Bộ lọc nâng cao             Chỉ còn dòng thỏa cả hai. Giá xếp theo số, mã số
+                                     phân thứ tự khi giá bằng nhau.
+
+DS-06    Nhiều dòng trên thẻ         Thẻ tóm tắt tối đa 3 dòng. Mở chi tiết thấy đủ 4
+                                     dòng và tổng 410.000.
+
+DS-07    Xác nhận đơn thu tiền khi   Đơn chuyển đã xác nhận, không trừ tồn lần hai. Có
+         giao                        thể phân công người giao hàng.
+
+DS-08    Nhảy bước                   Từ chối. Đơn vẫn đang chờ, chưa có thu tiền.
+
+DS-09    Nhãn giao đi                Cùng mã MV-GH-<mã số đơn>, đúng mặt hàng,
+                                     địa chỉ và thu tiền khi giao 180.000.
+
+DS-10    Cập nhật tay khi đã giao    Từ chối. Chỉ bắt đầu giao qua luồng vận chuyển.
+         việc
+
+DS-11    Giao không có phân công     Thành công theo đúng thứ tự, có thời điểm giao và
+                                     ghi nhận thanh toán thu tiền khi giao.
+
+
+
+
+                                         172
+C.13 Mã giảm và voucher trễ
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+KM-01   Tạo và áp mã phần trăm       Chuẩn hóa thành QA10. Giảm 30.000 do trần, còn
+                                     430.000. Báo giá chưa chiếm lượt.
+
+KM-02   Chạm mức tối thiểu           Đơn đủ 100.000, được giảm 10.000, còn 90.000
+                                     đồng.
+
+KM-03   Dưới mức tối thiểu           Báo chưa đủ giá trị tối thiểu. Không tiêu lượt.
+
+KM-04   Giảm tiền cố định            Trừ 20.000 đồng, tổng 160.000 và tăng 1 lượt
+                                     dùng.
+
+KM-05   Ngày cuối chiến dịch         Lần đầu hợp lệ khi còn lượt. Lần sau báo ngoài
+                                     thời gian.
+
+KM-06   Tạm dừng sau báo giá         Lúc tắt không tạo được đơn dùng mã. Bật lại và
+                                     báo giá mới thì dùng được.
+
+KM-07   Mã trùng khác kiểu chữ       Từ chối mã trùng. Không ghi đè chiến dịch cũ.
+
+KM-08   Cạnh tranh suất cuối         Chỉ 1 đơn được dùng mã. Không có đơn còn lại bị
+                                     tính giá khác mà khách chưa duyệt.
+
+KM-09   Hoàn lượt sau hủy            Lượt dùng trở về 0. Có thể dùng lại nếu mã còn
+                                     hạn.
+
+KM-10   Giảm hết giá trị             Từ chối khoản giảm bằng tổng tiền, không tạo đơn
+                                     0 đồng.
+
+KM-11   Nhận phiếu giảm giá giao     Chỉ có một phiếu giảm giá 15.000 đồng cho đơn
+        trễ                          nguồn, hạn 30 ngày từ lúc nhận.
+
+KM-12   Khách đã hẹn lại trước hạn   Đơn không đủ điều kiện nhận phiếu giảm giá trễ.
+
+KM-13   Ngưỡng 50.000 đồng           Kem Biển giá 49.999 bị từ chối. Kem Suối giá
+                                     50.000 còn 35.000, phiếu giảm giá chưa bị tiêu.
+
+KM-14   Chồng hai loại ưu đãi        Từ chối dùng đồng thời. Cả hai quyền lợi còn
+                                     nguyên.
+
+KM-15   Khách vãng lai dùng phiếu    Yêu cầu đăng nhập hoặc báo phiếu giảm giá không
+        giảm giá                     khả dụng.
+
+KM-16   Giải phóng phiếu giảm giá    Voucher trở lại khả dụng, ngày hết hạn gốc không
+                                     đổi.
+
+
+
+
+                                         173
+C.14 Nhà cung cấp và đơn mua
+Mã ca   Tình huống              Tiêu chí chấp nhận
+
+MH-01   Sửa nhà cung cấp        Danh sách đối tác dùng tên mới, chứng từ cũ giữ
+                                tên lúc đặt.
+
+MH-02   Nhà cung cấp trùng      Từ chối, không nhân đôi nhà cung cấp.
+
+MH-03   Lập đơn mua             Chỉ tạo một đơn trị giá 620.000 đồng. Chưa nhận
+                                nên chưa tăng tồn hay phát sinh công nợ phải trả.
+
+MH-04   Sai nguồn hàng          Từ chối toàn bộ, không lập riêng dòng Serum
+                                Mây.
+
+MH-05   Hủy khi chưa nhận       Đã hủy, không cho nhận. Kho và nợ giữ nguyên.
+
+MH-06   Nhận đủ theo lô         Một phiếu. Serum Mây tăng 20 lên 25, Serum
+                                Nắng tăng 12 lên 14. Phải trả 620.000 đồng.
+
+MH-07   Thiếu lô khi nhận       Từ chối cả lần nhận. Không tạo phiếu, không tăng
+                                Serum Mây hoặc công nợ.
+
+MH-08   Nhận hàng quá hạn       Từ chối cả hai lô. Đơn mua chưa nhận.
+
+MH-09   Nhận trùng đơn mua      Bị chặn, không thêm phiếu, không tăng số nợ.
+
+MH-10   Hủy sau nhập            Không cho hủy. Giữ nguyên kho và nợ.
+
+MH-11   Trả nợ nhiều lần        Sau lần đầu còn 420.000, sau lần hai còn 0. Lưu cả
+                                hai giao dịch.
+
+MH-12   Trả vượt dư nợ          Không tạo thanh toán, dư nợ giữ 620.000.
+
+MH-13   Trùng mã thanh toán     Không ghi trùng, còn phải trả 420.000.
+
+MH-14   Nhân viên lập đơn mua   Không được ghi đơn mua bằng công cụ kiểm thử
+                                máy chủ quản trị. Nhân viên An đã duyệt được
+                                truy cập kho.
+
+
+
+
+                                    174
+C.15 Nhập kho, hạn dùng và kiểm kê
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+KO-01   Nhập thủ công               Một phiếu. Tồn Serum Mây và Serum Nắng bằng
+                                    lần lượt 23 và 14, phần tăng chưa phân lô. Không
+                                    lập nợ đơn mua.
+
+KO-02   Trùng dòng nhập             Không cho nhập lặp sản phẩm. Tồn Serum Mây
+                                    vẫn 20.
+
+KO-03   Nhập lẫn nhà cung cấp       Từ chối cả phiếu. Không tăng tồn Serum Mây hoặc
+                                    Serum Gió.
+
+KO-04   Số lượng nhập bằng 0        Từ chối, không tạo chứng từ rỗng.
+
+KO-05   Phân loại tồn sẵn có        Lô thứ nhất có 4, chưa phân lô 16. Tổng Serum
+                                    Mây vẫn 20.
+
+KO-06   Phân lô vượt tồn            Từ chối. Không sinh số dư âm.
+
+KO-07   Xuất lô sắp hết hạn trước   Hết 3 ở lô thứ nhất, còn 2 ở lô thứ hai và 13 chưa
+                                    phân. Tổng còn 15.
+
+KO-08   Ngày hết hạn tính cả ngày   Hôm nay đủ 20. Hôm sau lô thứ nhất không bán
+                                    được, tối đa 17 nếu chưa đặt.
+
+KO-09   Khôi phục đúng lô           Lô thứ nhất trở về 3, lô thứ hai về 4, chưa phân 13.
+                                    Tổng đúng 20.
+
+KO-10   Kiểm kê thiếu hàng          Lô thứ hai còn 2, tổng vật lý Serum Mây còn 18.
+                                    Có lịch sử và ngày kiểm tiếp.
+
+KO-11   Kiểm kê trên tồn cũ         Từ chối do tồn thay đổi, không ghi đè. Lô thứ nhất
+                                    còn 2.
+
+KO-12   Lịch kiểm kê không hợp lệ   Từ chối. Không cập nhật tồn khi lịch sai.
+
+KO-13   Kiểm kê thừa chưa phân lô   Phần chưa phân lên 14, tổng vật lý lên 21. Không
+                                    thay đổi số lượng lô thứ nhất và lô thứ hai.
+
+KO-14   Đổi hàng theo hạn dùng      Giữ 1 Serum Mây từ lô thứ nhất sắp hết hạn. Còn 2
+                                    ở lô thứ nhất, 4 ở lô thứ hai và 13 chưa phân lô.
+
+
+
+
+                                        175
+C.16 Nhập tệp và xuất bản
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+IM-01   Nhập sản phẩm từ Excel      Đọc đủ 8 dòng có dấu. Chỉ Serum Mây vừa xuất
+                                    bản có mặt trong danh mục với tồn 0, giá 180.000.
+
+IM-02   Dấu phẩy và xuống dòng      Mô tả vẫn trong một dữ liệu. Tổng 8 sản phẩm, cột
+                                    thành phần không bị lệch.
+
+IM-03   Thiếu cột bắt buộc          Báo thiếu cột. Không phát sinh nháp hoặc sản
+                                    phẩm mới.
+
+IM-04   Lô có một dòng sai          Chỉ ra dòng sai. Không nhập một phần các dòng
+                                    còn lại.
+
+IM-05   Xác nhận lô hai lần         Cùng kết quả xác nhận, không nhân đôi 8 nháp.
+
+IM-06   Bản xem trước hết hạn       Yêu cầu tải lại tệp. Không tạo nháp.
+
+IM-07   Sửa nháp trước xuất bản     Giá bán 90.000. Tồn 0 cho tới khi nhập kho.
+
+IM-08   Quyền xem lô                Người khác không nhận được nội dung lô của
+                                    quản trị viên.
+
+IM-09   Xem trước JSONL             Có bản xem trước và thống kê từng dòng. Chưa có
+                                    sản phẩm mới trước bước xuất bản.
+
+IM-10   Mã sản phẩm lặp trong tệp   Báo mã sản phẩm trùng trong tệp, không cho xác
+                                    nhận lô có lỗi.
+
+IM-11   Loại da không hoạt động     Đánh dấu dòng không hợp lệ, không tạo nháp.
+
+IM-12   Giá có dấu phân cách        Báo cần số nguyên không có dấu tách nghìn.
+
+
+
+
+                                        176
+C.17 Phân công và lịch giao
+Mã ca    Tình huống                  Tiêu chí chấp nhận
+
+PG-01    Chọn người đủ ca            Đơn đã xác nhận, giao đã phân công, kiện ở kho.
+                                     Minh thấy đúng đơn và số lượng.
+
+PG-02    Thiếu ngày cuối             Không xuất hiện trong ứng viên và công cụ kiểm
+                                     thử máy chủ từ chối phân công.
+
+PG-03    Lịch đổi sau khi chọn       Lúc ghi kiểm tra lại, từ chối phân công dù đã có
+                                     trong kết quả cũ.
+
+PG-04    Thay đổi ca sau khi gán     Không tự động chuyển đơn sang người khác. Ca
+                                     nghỉ không được dùng cho đơn mới.
+
+PG-05    Một ca nhiều đơn            Cả hai nằm trong danh sách Minh khi chưa vướng
+                                     giới hạn khác.
+
+PG-06    Dời ngày giao dự kiến       Giữ ngày cam kết ban đầu sau 2 ngày, thêm ngày
+                                     giao dự kiến mới sau 3 ngày cùng lý do. Không
+                                     dời mốc xét phiếu giảm giá gốc.
+
+PG-07    Ngày giao dự kiến trong quá Từ chối và giữ cam kết cũ.
+         khứ
+
+PG-08    Phân công đơn quá hẹn       Lần đầu cần cập nhật ngày giao dự kiến. Lần sau
+                                     chấp nhận người đủ điều kiện.
+
+PG-09    Sai người nhận việc         Không lộ chi tiết của Minh, không bắt đầu giao
+                                     được.
+
+
+
+
+                                         177
+C.18 Phân quyền và khách hàng
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+PQ-01   Khách chưa đăng nhập        Xem được sản phẩm công khai. Trang quản trị yêu
+                                    cầu đăng nhập.
+
+PQ-02   Khách đã đăng nhập          Không hiển thị dữ liệu quản trị. Máy chủ không
+                                    cho phép thao tác.
+
+PQ-03   Phạm vi người giao hàng     Có hàng đợi giao được phân. Không đọc được
+                                    danh sách khách hàng.
+
+PQ-04   Quyền vận hành của nhân     Đọc được kho và đơn. Trang bảng lương không
+        viên                        cho phép thao tác.
+
+PQ-05   Giới hạn quyết định         Máy chủ không cho phép thao tác. Yêu cầu vẫn
+                                    mở, đơn chưa xác nhận.
+
+PQ-06   Khóa và mở khách hàng       Phiên cũ bị thu hồi. Đăng nhập bị chặn đến khi mở
+                                    khóa. Lịch sử mua vẫn còn.
+
+PQ-07   Cấp và thu hồi quyền nhân   Mỗi lần đổi quyền thu hồi phiên cũ. Tài khoản trở
+        viên                        về khách hàng khi gỡ quyền.
+
+PQ-08   Cấp quyền giao hàng         Đăng nhập lại thấy vai trò người giao hàng. Cần
+                                    duyệt hồ sơ trước khi nhận việc.
+
+PQ-09   Tài khoản đã khóa           Bị từ chối. Mở khóa lại vẫn là khách hàng.
+
+PQ-10   Tra cứu khách và phân trang Mỗi trang tối đa 25 dòng hiển thị. Hà An có đúng
+                                    số đơn và mốc đơn gần nhất.
+
+PQ-11   Quyền hủy đơn của nhân      Không cho phép thao tác, đơn vẫn đang chờ. Chỉ
+        viên                        quản trị viên được hủy qua nghiệp vụ này.
+
+PQ-12   Quyền duyệt đổi của nhân    Không cho phép thao tác. Yêu cầu vẫn chờ duyệt,
+        viên                        chưa giữ hàng thay.
+
+PQ-13   Quyền nhận tiền của nhân    Không cho phép thao tác. Trạng thái vẫn đã báo
+        viên                        nộp tiền.
+
+PQ-14   Xác nhận đơn tại cửa hàng   Nhân viên An xác nhận thành công. Lần sau không
+                                    cho phép thao tác, đơn vẫn ở trạng thái đã xác
+                                    nhận.
+
+
+
+
+                                        178
+C.19 Phục hồi và tương thích
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+PH-01   Mất mạng sau khi ghi đơn   Một đơn 460.000. Tồn Serum Mây và Serum Nắng
+                                   còn lần lượt 18 và 11, không phát sinh lần mua thứ
+                                   hai.
+
+PH-02   Xác minh và hết hạn cùng   Chỉ một trạng thái nhất quán. Nếu đã hủy, tiền
+        lúc                        muộn vào đối soát. Nếu đã trả, kho không được tự
+                                   hoàn.
+
+PH-03   Lỗi giữa giao dịch kho     Không có đơn dở, Serum Mây và Serum Nắng còn
+                                   lần lượt 20 và 12. Không phát thông báo đặt thành
+                                   công.
+
+PH-04   Cơ sở dữ liệu gián đoạn    Không dùng riêng tình trạng máy chủ để kết luận
+                                   cơ sở dữ liệu tốt. Không hiển thị đặt thành công
+                                   giả. Danh mục đọc lại được khi cơ sở dữ liệu phục
+                                   hồi.
+
+PH-05   Dữ liệu cũ thiếu ảnh       Dùng ảnh theo mã sản phẩm nếu có, nếu thiếu
+                                   dùng ảnh thay thế. Vẫn đủ tên, giá và số lượng.
+
+PH-06   Màn hình hẹp và rộng       Đọc được dữ liệu và nút thao tác, không tràn
+                                   ngang toàn trang.
+
+PH-07   Bảng lấy hàng trên điện    Cuộn ngang trong bảng, không đẩy toàn trang.
+        thoại                      Đúng yêu cầu và đơn gốc.
+
+
+
+
+                                       179
+C.20 Quảng cáo và cửa hàng
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+QC-01   Tìm kiếm kết hợp           Serum Mây khớp đủ bộ lọc, hiển thị giá bán
+                                   180.000, thành phần và mô tả đúng.
+
+QC-02   Xếp giá và phân trang      Giá bán tăng dần qua trang. Không lặp mã sản
+                                   phẩm khi giá khác nhau.
+
+QC-03   Tìm không có kết quả       Thông báo danh sách trống, không giữ thẻ cũ. Xóa
+                                   lọc khôi phục danh mục.
+
+QC-04   Bắt đầu quảng cáo          Trước 09:00 không có quảng cáo. Đúng 09:00 hiển
+                                   thị quảng cáo Serum Mây.
+
+QC-05   Hết giờ quảng cáo          Trang chủ bỏ quảng cáo. Lịch chuyển đã hết hạn.
+
+QC-06   Giá quảng cáo khác giá bán Giá quảng cáo 150.000. Giỏ và báo giá dùng
+                                   180.000 đồng.
+
+QC-07   Hai lịch chồng nhau        Ban đầu hiện Serum Nắng. Khi Serum Nắng bị ẩn,
+                                   lịch Serum Nắng là tạm ẩn và Serum Mây xuất
+                                   hiện lại.
+
+QC-08   Khoảng quảng cáo sai       Bị từ chối. Không có lịch mới.
+
+QC-09   Hỗ trợ qua Zalo            Đúng địa chỉ đã cấu hình, không tự gắn mã đơn,
+                                   tên, số điện thoại hoặc địa chỉ khách.
+
+QC-10   Trang chính sách           Hai liên kết mở đúng nội dung, đọc được và quay
+                                   lại cửa hàng được.
+
+
+
+
+                                       180
+C.21 Quy lỗi và kháng nghị
+Mã ca   Tình huống                    Tiêu chí chấp nhận
+
+LO-01   Lỗi tư vấn độc lập            Có báo cáo mở gắn đơn. Chưa cộng lỗi trước khi
+                                      quản trị viên duyệt.
+
+LO-02   Nhiều người cùng sự cố        Nhân viên An có một lỗi nặng. Báo cáo cạnh tranh
+                                      cùng sự cố bị bác, không cộng lỗi người còn lại.
+
+LO-03   Không xác định người có lỗi Không cộng lỗi, vẫn tra cứu được quyết định.
+
+LO-04   Hai nguyên nhân khác nhau Ghi được hai sự cố độc lập. Mỗi sự cố chỉ có một
+                                  quyết định lỗi hiệu lực.
+
+LO-05   Cảnh báo lỗi thứ ba           Số lỗi gần đây bằng 3 và cảnh báo được bật. Thu
+                                      tiền khi giao chưa bị chặn.
+
+LO-06   Chặn thu tiền khi giao tại lỗi Không thể đặt đơn mới trả tiền khi nhận, kể cả khi
+        thứ năm                        bỏ trống phương thức thanh toán. Khách vẫn có
+                                       thể thanh toán qua SePay nếu cửa hàng đã bật.
+
+LO-07   Gửi lại đơn trước khi bị      Trả đơn đã tạo, không tạo mới hay trừ kho lần nữa.
+        chặn
+
+LO-08   Qua cửa sổ 720 giờ            Số lỗi gần đây giảm còn 4, mở lại thu tiền khi giao.
+                                      Lịch sử vẫn giữ lỗi cũ.
+
+LO-09   Gửi kháng nghị                Chỉ một kháng nghị chờ. Lỗi vẫn tính khi đang
+                                      chờ.
+
+LO-10   Giữ nguyên quyết định         Thoát hàng chờ kháng nghị, giữ nguyên số lỗi hiệu
+                                      lực.
+
+LO-11   Thu hồi quyết định            Còn 4 lỗi, cho phép thu tiền khi giao. Lưu dấu thu
+                                      hồi, không đổi trạng thái đơn cũ.
+
+LO-12   Lịch sử lỗi khách vãng lai    Khách chỉ thấy lỗi thuộc đơn có quyền. Sau liên
+                                      kết, lỗi đi vào lịch sử Hà An.
+
+
+
+
+                                          181
+C.22 SePay và đối soát chuyển khoản
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+TT-01   Phương thức được bật        Có SePay và thu tiền khi giao cho phiên đủ điều
+                                    kiện. Chuyển khoản thủ công chưa bật, không cho
+                                    chọn chuyển khoản cũ.
+
+TT-02   SePay chưa cấu hình         Không cho thanh toán SePay. Báo giá thu tiền khi
+                                    giao vẫn chạy.
+
+TT-03   Tạo lệnh thanh toán         Một đơn chưa thanh toán 180.000, có thời hạn và
+                                    thông tin tài khoản nhận tiền riêng tương ứng. Làm
+                                    mới không tạo đơn khác.
+
+TT-04   Chưa xác nhận tiền          Cả hai bị chặn. Đơn vẫn chờ thanh toán.
+
+TT-05   Chuyển đủ một lần           Đã thanh toán đủ. Đơn có thể được xử lý và không
+                                    bị hủy do hết hạn.
+
+TT-06   Webhook gửi lặp             Chỉ một biên nhận, tiền đã nhận 180.000. Không
+                                    tạo khoản dư.
+
+TT-07   Thanh toán nhiều lần        Lần đầu thanh toán thiếu và chưa giao được. Cộng
+                                    đủ 180.000 thì giải tỏa thiếu tiền.
+
+TT-08   Sai đối chiếu tài khoản nhận Không xác nhận đủ tiền cho đơn sai. Không cho
+        tiền riêng                   giao dựa vào nội dung sự kiện.
+
+TT-09   Chuyển dư                   Có ngoại lệ dư 20.000, chặn xử lý giao khi chưa
+                                    đối soát.
+
+TT-10   Hoàn ngoài khoản dư         Số tiền đã hoàn tăng 20.000, hết khoản dư phải
+                                    hoàn, bỏ chặn do chênh lệch.
+
+TT-11   Sai số tiền hoàn            Bị từ chối. Khoản cần hoàn vẫn 20.000 đồng.
+
+TT-12   Mã hoàn đã dùng             Không ghi trùng. Số dư đơn thứ hai không đổi.
+
+TT-13   Mất webhook                 Yêu cầu đã tiếp nhận yêu cầu. Sau khi tác vụ chạy,
+                                    đơn khớp biên nhận và hiển thị đủ tiền.
+
+TT-14   Hết hạn giữ tiền            Đơn đã hủy, trả lại đúng 1 Serum Mây và quyền
+                                    ưu đãi nếu còn hạn. Không hoàn tồn lần hai.
+
+TT-15   Tiền đến sau hủy            Đơn vẫn ở trạng thái đã hủy, giữ nguyên tồn đã
+                                    phục hồi. Khoản đến muộn cần đối soát.
+
+
+
+
+                                        182
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+TT-16   SePay Checkout cho khách    Việc quay về không tự xác nhận tiền. Sau thông
+                                    báo xác nhận từ cổng thanh toán đã kiểm chứng,
+                                    biên nhận phản ánh đúng thanh toán.
+
+TT-17   Đối soát đơn chuyển khoản   Đơn cũ ghi nhận đã trả và tham chiếu giao dịch.
+        cũ                          Không mở phương thức cũ cho đơn mới.
+
+
+
+
+                                        183
+C.23 Tài khoản và phiên
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+TK-01   Đăng ký khách hàng          Có một tài khoản khách hàng. Phiên mới nhận
+                                    đúng tên và email.
+
+TK-02   Email đã tồn tại            Báo email đã được sử dụng. Không tạo thêm tài
+                                    khoản và không đổi thông tin Hà An.
+
+TK-03   Email sai định dạng         Báo email không hợp lệ. Không tạo tài khoản.
+
+TK-04   Mật khẩu ngay dưới ngưỡng Từ chối. Email vẫn dùng được cho lần đăng ký
+                                  hợp lệ.
+
+TK-05   Mật khẩu đủ ngưỡng          Tạo tài khoản và đăng nhập thành công.
+
+TK-06   Vượt giới hạn byte          Công cụ kiểm thử máy chủ từ chối và báo giới hạn
+                                    byte. Không lưu mật khẩu bị cắt.
+
+TK-07   Đăng nhập rồi đăng xuất     Đúng tài khoản trước khi thoát. Sau đó không còn
+                                    đọc được lịch sử riêng.
+
+TK-08   Sai mật khẩu                Có thông báo lỗi. Không mở được tài khoản.
+
+TK-09   Xác minh hai bước           Sau khi nhập mật khẩu, hệ thống yêu cầu mã xác
+                                    minh. Chỉ sau khi nhập đúng mã mới vào được
+                                    trang quản trị.
+
+TK-10   Hết phiên khi không hoạt    Phiên hết hiệu lực. Cần đăng nhập lại để xem dữ
+        động                        liệu riêng.
+
+TK-11   Giới hạn tuyệt đối của phiên Hoạt động gần nhất không kéo dài phiên quá 7
+                                     ngày.
+
+TK-12   Đặt lại mật khẩu            Cả hai phiên cũ hết hiệu lực. Chỉ mật khẩu mới
+                                    đăng nhập được.
+
+TK-13   Email chưa đăng ký          Hiển thị thông báo đã tiếp nhận như khi nhập
+                                    email hợp lệ. Không gửi thư đến email không tồn
+                                    tại.
+
+TK-14   Liên kết chỉ dùng một lần   Lần hai bị từ chối. Mật khẩu của lần đầu vẫn dùng
+                                    được.
+
+TK-15   Liên kết hết hạn            Không đổi mật khẩu. Người dùng có thể xin liên
+                                    kết khác.
+
+TK-16   Tạm giới hạn đăng nhập      Không tạo phiên mới, người dùng biết cần thử lại
+                                    sau.
+
+
+                                        184
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+TK-17   Khôi phục tài khoản nhân sự Tiếp nhận yêu cầu nhưng không gửi liên kết khôi
+                                    phục dành cho khách hàng.
+
+
+
+
+                                        185
+C.24 Thông báo theo vai trò
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+TB-01   Thông báo phân công          Minh có thông báo phân công đúng mã. Lan không
+                                     nhận, Hà An xem được cập nhật cửa hàng cho đơn
+                                     mình.
+
+TB-02   Thông báo giao thành công    Quản trị viên nhận cập nhật giao thành công đúng
+                                     đơn, không tạo thông báo phân công mới cho
+                                     Minh.
+
+TB-03   Khách khiếu nại              Có khách báo lỗi thanh toán đúng đơn. Nội dung
+                                     thông báo không chứa ảnh riêng.
+
+TB-04   Lấy hàng đổi thất bại        Nhận lấy hàng đổi thất bại trên đúng yêu cầu,
+                                     không nhầm mã đơn gốc.
+
+TB-05   Dời lịch giao hàng đổi       Thay đổi lịch giao hàng thay thế mở đúng chi tiết
+                                     hàng đổi, hiển thị ngày mới.
+
+TB-06   Đọc lặp một mục              Số thông báo chưa đọc giảm một, trạng thái đã đọc
+                                     được giữ.
+
+TB-07   Lọc loại và đọc tất cả       Không lặp dòng qua trang. Trước khi đọc, tổng
+                                     bao gồm mọi loại. Sau đọc, tất cả bộ đếm của quản
+                                     trị viên bằng 0.
+
+TB-08   Đọc chéo hộp thư             Không tìm thấy thông tin, không đổi bộ đếm Hà
+                                     An.
+
+TB-09   Thông báo trước và sau liên Có tin ở trình duyệt hợp lệ. Sau liên kết, tin chuyển
+        kết                         theo quyền tài khoản, khách cũ không đọc được.
+
+TB-10   Hộp thư phiên bản cũ         Hiển thị đúng các mục thông báo cũ, không hiện
+                                     số đếm bị lỗi. Người dùng vẫn mở được thông báo
+                                     đơn hàng.
+
+
+
+
+                                          186
+C.25 Thu nộp và hạn mức tiền thu hộ
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+CO-01   Người giao hàng nộp tiền   Đã báo nộp tiền, xuất hiện trong danh sách chờ đối
+                                   soát tiền thu hộ. Số dư vẫn 180.000 trong lúc chờ.
+
+CO-02   Nhận đúng và gửi lặp       Đã nhận đủ tiền một lần. Không còn trong danh
+                                   sách tiền thu hộ chưa đối soát. Đơn vẫn đã giao và
+                                   đã thanh toán.
+
+CO-03   Nhận thiếu không ghi chú   Bị từ chối. Vẫn đã báo nộp tiền.
+
+CO-04   Bù chênh lệch              Có chênh lệch còn 30.000, sau đó đã báo nộp tiền
+                                   rồi đã nhận đủ tiền. Không cộng thành 330.000.
+
+CO-05   Đóng bằng điều chỉnh       Đã điều chỉnh, giữ thực nhận 150.000 cùng người
+                                   xử lý. Không còn dư mở của đơn.
+
+CO-06   Đối soát trên dữ liệu cũ   Lần hai từ chối vì dữ liệu đã thay đổi. Không ghi
+                                   đè số tiền đã nhận.
+
+CO-07   Chạm hạn mức tiền          Thu tiền khi giao mới từ chối vì dữ liệu đã thay đổi
+                                   do chạm trần tiền. Đơn đã thanh toán vẫn gán được
+                                   nếu đủ ca.
+
+CO-08   Kiểm tra lại khi lấy       Chặn bắt đầu với từ chối vì dữ liệu đã thay đổi,
+                                   hàng chưa xuất kho.
+
+CO-09   Giới hạn thời gian         Trước 24 giờ, Minh chưa bị khóa theo thời gian.
+                                   Khi đủ 24 giờ, Minh không thể nhận thêm đơn cần
+                                   thu hộ.
+
+CO-10   Tạm dừng đồng hồ           Thời gian chịu trách nhiệm vẫn khoảng 10 giờ.
+                                   Khoản đang chờ kiểm tra vẫn nằm trong dư nợ.
+
+CO-11   Ghi đè riêng và kế thừa    Minh dùng mức riêng cho đến khi xóa, sau đó
+                                   dùng mức chung mới. Lan không đổi theo mức
+                                   riêng Minh.
+
+CO-12   Thứ tự nhắc và cảnh báo    Từ chối chính sách sai thứ tự, chính sách cũ còn
+                                   hiệu lực.
+
+CO-13   Nhắc nộp không lặp         Chỉ một thông báo nhắc cùng mức cho đối tượng
+                                   liên quan.
+
+CO-14   Giờ chờ quản trị viên      Tính 1 giờ hôm nay và 3 giờ sáng hôm sau trong
+                                   khung 08:00–17:00. Nhắc khi đủ 4 giờ.
+
+
+
+
+                                       187
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+CO-15   Hoàn tất đơn đã cầm khi bị   Vẫn giao xong kiện đang cầm. Dư tăng thêm
+        chặn                         180.000, không được lấy thu tiền khi giao mới.
+
+
+
+
+                                         188
+C.26 Tính lương và thanh toán
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+LG-01   Lương cố định người giao    2 đơn gốc, chưa có lỗi. Tổng 3.240.000. Không
+        hàng                        tính lượt giao thất bại.
+
+LG-02   Công lấy và giao đổi        Số đơn gốc đã giao vẫn 2, tiền nhiệm vụ 65.000,
+                                    tổng 3.265.000 đồng.
+
+LG-03   Ranh giới tháng Việt Nam    Tháng trước chỉ tăng 1 lượt gốc. Lượt kia thuộc
+                                    tháng tiếp theo.
+
+LG-04   Khấu trừ thưởng chất lượng Giảm 40% ngân sách, thưởng còn 120.000. Tổng
+                                   3.160.000, giữ nguyên lương gốc và công giao.
+
+LG-05   Tổng giảm tối đa            Tỷ lệ dừng ở 100%, thưởng 0, tổng 3.040.000
+                                    đồng.
+
+LG-06   Thu hồi lỗi khi chưa trả    Thưởng từ 140.000 về 200.000. Tổng từ 3.180.000
+                                    về 3.240.000.
+
+LG-07   Lương nhân viên theo giờ    Tiền thời gian 450.000 đồng. Chưa tính 30 phút
+                                    ngoài ca.
+
+LG-08   Lương theo ngày             Tiền thời gian 450.000 đồng, cùng ngày không
+                                    nhân đôi lương ngày.
+
+LG-09   Lương theo tháng            Tiền thời gian 4.500.000 đồng.
+
+LG-10   Tăng ca, thưởng hiệu suất   Lương trong ca là 450.000đ. Tiền tăng ca là
+        và phụ cấp                  45.000đ. Tổng lương là 450.000 + 45.000 +
+                                    100.000 + 50.000 = 645.000đ.
+
+LG-11   Duyệt quá phút thực tế      Từ chối lưu. Không trả thêm thời gian chưa ghi
+                                    nhận.
+
+LG-12   Nghỉ có lương               Khi bật, tiền thời gian 930.000. Khi tắt, 450.000.
+
+LG-13   Công giao của nhân viên     Không cho lưu công giao hàng của nhân viên cửa
+                                    hàng.
+
+LG-14   Cập nhật đồng thời          Lần sau từ chối vì dữ liệu đã thay đổi, không ghi
+                                    đè lần lưu mới.
+
+LG-15   Thanh toán tháng đang chạy Chặn thanh toán khi chưa kết thúc tháng.
+
+LG-16   Chưa chấm ra                Chặn thanh toán cho đến khi xử lý ca mở.
+
+
+
+
+                                        189
+Mã ca   Tình huống                   Tiêu chí chấp nhận
+
+LG-17   Khiếu nại trước thanh toán   Chưa được trả khi đang tranh chấp. Sau phản hồi,
+                                     lịch sử giữ cả hai nội dung và hết chặn do khiếu
+                                     nại.
+
+LG-18   Thiếu chứng từ               Không ghi thời điểm trả lương. Yêu cầu ảnh
+                                     chuyển khoản.
+
+LG-19   Chốt và chống trả trùng      Chỉ chốt một lần, trả lại bảng đã chốt. Từ chối sửa
+                                     mức lương sau trả.
+
+LG-20   Số đơn thay đổi trước chốt   Từ chối vì dữ liệu đã thay đổi. Yêu cầu tải lại bảng
+                                     lương. Chưa chốt tiền.
+
+LG-21   Xác nhận đã nhận lương       Đúng tháng của nhân viên An, lưu một mốc thời
+                                     điểm xác nhận nhận lương, không phát thêm thông
+                                     báo thanh toán.
+
+LG-22   Bảo mật bảng lương           Không nhận tin cá nhân của nhân viên An. Không
+                                     đọc được chứng từ hoặc thu nhập của nhân viên
+                                     An.
+
+LG-23   Xuất bảng lương              Mở được cả hai tệp. Đúng kỳ, tên, các khoản và
+                                     tổng khớp bản đã lưu.
+
+LG-24   Dữ liệu chốt đã cũ           Từ chối vì dữ liệu đã thay đổi. Không chốt theo
+                                     bảng cũ kể cả khi số đơn giao không đổi.
+
+LG-25   Bảo toàn số đã trả           Số lỗi hiệu lực hiện tại giảm nhưng bảng đã chốt
+                                     vẫn giữ thưởng 180.000 và tổng 3.220.000.
+
+LG-26   Xác nhận trước khi trả       Không ghi thời điểm xác nhận nhận lương. Bảng
+                                     vẫn chưa thanh toán.
+
+
+
+
+                                         190
+C.27 Tư vấn da và gợi ý
+Mã ca   Tình huống                 Tiêu chí chấp nhận
+
+DA-01   Hoàn thành bảng hỏi        Kết quả Da khô kèm vùng gợi ý sản phẩm. Không
+                                   bắt buộc đăng nhập hay gửi ảnh.
+
+DA-02   Thiếu đồng ý gửi ảnh       Thông báo cần đồng ý gửi ảnh. Không gửi ảnh đến
+                                   mô hình ngoài.
+
+DA-03   Chưa có kết quả bảng hỏi   Thông báo chưa đủ điều kiện dùng ảnh. Không gọi
+                                   phân loại ngoài.
+
+DA-04   Ảnh đủ điều kiện           Ảnh đạt yêu cầu với dự đoán. Giao diện trình bày
+                                   một kết quả chung, không lưu ảnh vào hồ sơ.
+
+DA-05   Mô hình trả nhiều nhãn     Trả chưa có kết luận. Không khẳng định một nhãn
+                                   từ ảnh.
+
+DA-06   Dịch vụ ảnh gián đoạn      Báo không phân tích được ảnh, khách vẫn xem
+                                   được kết quả bảng hỏi.
+
+DA-07   Lọc theo ngân sách và da   Serum Mây đủ điều kiện với 70 điểm. Serum Nắng
+                                   bị loại bởi thành phần. Không có sản phẩm vượt
+                                   ngân sách hoặc hết hàng.
+
+DA-08   So thành phần chính xác    Serum Mây bị loại ở lần đầu. Từ viết tắt không
+                                   trùng thành phần nên Serum Mây xuất hiện lại
+                                   trong bộ QA.
+
+DA-09   Không có gợi ý phù hợp     Giữ đúng ngân sách và hiển thị kết quả trống.
+
+DA-10   Giới hạn xếp hạng          Tối đa 8 kết quả, cùng điểm xếp theo mã số tăng
+                                   dần.
+
+DA-11   Tách hồ sơ                 Bình Minh không nhận lại hồ sơ của Hà An.
+
+DA-12   Bảng hỏi da dầu            Kết quả Da dầu. Có vùng gợi ý theo loại da.
+
+DA-13   Bảng hỏi da thường         Kết quả Da thường.
+
+DA-14   Bảng hỏi da hỗn hợp        Kết quả Da hỗn hợp dù hai câu cuối chưa quan sát
+                                   được.
+
+DA-15   Chưa đủ dấu hiệu           Không gán nhãn da cụ thể, không hiện gợi ý cá
+                                   nhân theo loại da.
+
+DA-16   Ảnh khác bảng hỏi          Kết quả chính vẫn Da khô, phần ảnh cho biết có
+                                   khác biệt.
+
+
+
+                                       191
+Mã ca   Tình huống                  Tiêu chí chấp nhận
+
+DA-17   Chất lượng ảnh khi ảnh quá Hiển thị hướng dẫn xử lý tình huống ảnh quá nhỏ.
+        nhỏ                        Không gửi ảnh lỗi đi phân loại.
+
+DA-18   Chất lượng ảnh khi ảnh      Hiển thị hướng dẫn xử lý tình huống ảnh thiếu
+        thiếu sáng                  sáng. Không gửi ảnh lỗi đi phân loại.
+
+DA-19   Chất lượng ảnh khi ánh sáng Hiển thị hướng dẫn xử lý tình huống ánh sáng quá
+        quá mạnh                    mạnh. Không gửi ảnh lỗi đi phân loại.
+
+DA-20   Chất lượng ảnh khi không    Hiển thị hướng dẫn xử lý tình huống không thấy rõ
+        thấy rõ mặt                 mặt. Không gửi ảnh lỗi đi phân loại.
+
+DA-21   Chất lượng ảnh khi nhiều    Hiển thị hướng dẫn xử lý tình huống nhiều khuôn
+        khuôn mặt                   mặt. Không gửi ảnh lỗi đi phân loại.
+
+DA-22   Chất lượng ảnh khi mặt lệch Hiển thị hướng dẫn xử lý tình huống mặt lệch
+        khung                       khung. Không gửi ảnh lỗi đi phân loại.
+
+DA-23   Chất lượng ảnh khi mặt quá Hiển thị hướng dẫn xử lý tình huống mặt quá xa.
+        xa                         Không gửi ảnh lỗi đi phân loại.
+
+DA-24   Chất lượng ảnh khi mặt quá Hiển thị hướng dẫn xử lý tình huống mặt quá gần.
+        gần                        Không gửi ảnh lỗi đi phân loại.
+
+DA-25   Chất lượng ảnh khi ảnh      Hiển thị hướng dẫn xử lý tình huống ảnh thiếu nét.
+        thiếu nét                   Không gửi ảnh lỗi đi phân loại.
+
+DA-26   Chất lượng ảnh khi mặt      Hiển thị hướng dẫn xử lý tình huống mặt không
+        không nhìn thẳng            nhìn thẳng. Không gửi ảnh lỗi đi phân loại.
+
+
+
+
+                                        192
+

@@ -3,7 +3,7 @@ import { AuthGate } from "@/components/layout/AuthGate";
 export default function Page() {
   return (
     <main>
-      <AuthGate>
+      <AuthGate redirectStaff>
         <ProfileForm />
       </AuthGate>
     </main>

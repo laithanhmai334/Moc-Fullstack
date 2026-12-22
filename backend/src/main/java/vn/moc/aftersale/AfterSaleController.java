@@ -17,5 +17,9 @@ public class AfterSaleController {
   @PostMapping("/api/orders/{id}/reviews")
   Map<String,Object> review(@PathVariable long id,@AuthenticationPrincipal CurrentUser u,@Valid @RequestBody Review p){service.review(id,p.productId(),u,p.rating(),p.content());return service.read(id,u);}
   @GetMapping("/api/products/{id}/verified-reviews")
-  List<Map<String,Object>> reviews(@PathVariable long id,@RequestParam(defaultValue="0") int page){return service.reviews(id,page);}
+  List<AfterSaleService.VerifiedReview> reviews(@PathVariable long id,@RequestParam(defaultValue="0") int page){return service.reviews(id,page);}
+  @GetMapping("/api/products/{id}/review-eligibility")
+  AfterSaleService.ReviewEligibility reviewEligibility(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+    return service.reviewEligibility(id, user);
+  }
 }

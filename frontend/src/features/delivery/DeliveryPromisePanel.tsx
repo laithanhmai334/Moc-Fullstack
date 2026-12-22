@@ -22,6 +22,8 @@ function voucherOpeningDay(promisedDate: string) {
 const outcomes: Record<string,string> = {
   DELIVERED: "Đã giao", FAILED: "Giao thất bại",
   CUSTOMER_RESCHEDULED: "Khách hẹn giao lại", CUSTOMER_UNREACHABLE: "Không liên hệ được khách",
+  CUSTOMER_REFUSED: "Khách từ chối nhận hàng",
+  SHIPPER_PICKUP_UNABLE: "Shipper không lấy được hàng",
 };
 export function DeliveryPromisePanel({ orderId }: { orderId: number }) {
   const [info, setInfo] = useState<PromiseInfo>({});

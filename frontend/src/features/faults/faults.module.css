@@ -1,0 +1,7 @@
+.panel { min-width: 0; overflow-wrap: anywhere; }
+.panel p { margin: .875rem 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .875rem; }
+.actions button[aria-pressed="true"] { background: var(--green); color: white; }
+.panel button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.panel .warning { padding: .875rem; background: #f7ebcd; color: #734711; border-radius: .5rem; }
+.panel button { white-space: normal; max-width: 100%; }

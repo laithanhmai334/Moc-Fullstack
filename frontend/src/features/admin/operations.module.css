@@ -1,0 +1,134 @@
+.root {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.root fieldset,
+.stack {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.root label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.root input,
+.root select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #bdcbbf;
+  border-radius: 8px;
+  padding: 0.65rem;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+}
+.root :is(button, input, select, summary):focus-visible {
+  outline: 3px solid #568467;
+  outline-offset: 3px;
+}
+.root button {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.root button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.root summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.9rem 0;
+}
+.root details {
+  border-block-start: 1px solid #d7e1d9;
+}
+.root small {
+  display: block;
+  margin-top: 0.35rem;
+  font-weight: 400;
+}
+.root h3,
+.root h4 {
+  margin: 0;
+}
+.form,
+.stats {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  align-items: end;
+  margin: 0.6rem 0;
+}
+.stats {
+  align-items: stretch;
+  background: #eef4ed;
+  padding: 1rem;
+  border-radius: 12px;
+}
+.stats dt {
+  font-size: 0.85rem;
+}
+.stats dd {
+  margin: 0.35rem 0 0;
+  font-weight: 700;
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+.detail {
+  padding: 1rem;
+  border: 1px solid #b8cdbd;
+  border-radius: 12px;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.alert {
+  position: sticky;
+  top: 5rem;
+  z-index: 2;
+  background: #fff4ed;
+  padding: 0.8rem;
+  border-radius: 8px;
+}
+.root th button {
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root select {
+    font-size: 16px;
+  }
+}
+
+.productList {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding-inline: 0.25rem;
+}
+.productList > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid #d7e1d9;
+}

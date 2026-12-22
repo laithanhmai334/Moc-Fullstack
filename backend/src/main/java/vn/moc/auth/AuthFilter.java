@@ -37,7 +37,7 @@ public class AuthFilter extends OncePerRequestFilter {
                               new UsernamePasswordAuthenticationToken(
                                   user,
                                   null,
-                                  List.of(new SimpleGrantedAuthority("ROLE_" + user.role())))));
+                                  List.of(new SimpleGrantedAuthority(user.eligible() ? "ROLE_" + user.role() : "ROLE_PENDING_STAFF")))));
         }
     chain.doFilter(req, res);
   }

@@ -43,8 +43,9 @@ public class OrderController {
 
   @GetMapping("/api/admin/orders")
   List<OrderView> all(@RequestParam(required = false) Long before,
-      @RequestParam(defaultValue = "21") int limit, @RequestParam(defaultValue = "false") boolean issues) {
-    return repo.list(null, before, checkedLimit(before, limit), issues);
+      @RequestParam(defaultValue = "21") int limit, @RequestParam(defaultValue = "false") boolean issues,
+      @RequestParam(required = false) OrderView.ActionStatus actionStatus, @Valid @ModelAttribute OrderFilters filters) {
+    return repo.list(null, before, checkedLimit(before, limit), issues, filters, actionStatus);
   }
 
   @GetMapping("/api/admin/orders/{id}")
@@ -62,7 +63,10 @@ public class OrderController {
   public record Status(@NotNull @Pattern(regexp = "CONFIRMED|SHIPPING|DELIVERED") String status) {}
 
   @PatchMapping("/api/admin/orders/{id}")
-  OrderView status(@PathVariable long id, @Valid @RequestBody Status p) {
-    return service.advance(id, p.status());
+  OrderView status(@PathVariable long id, @Valid @RequestBody Status p, @AuthenticationPrincipal CurrentUser user) {
+    if ("EMPLOYEE".equals(user.role()) && !"CONFIRMED".equals(p.status())) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "Employee chỉ có thể xác nhận đơn");
+    }
+    return service.advance(id, p.status(), false, user.id());
   }
 }

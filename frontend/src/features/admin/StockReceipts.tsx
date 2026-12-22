@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPicker } from "./ProductPicker";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DashboardPager, DashboardTable } from "@/components/layout/DashboardTable";
@@ -7,11 +8,31 @@ import { api, json, message } from "@/lib/api";
 import type { Product, StockReceipt, StockReceiptSummary, Supplier } from "@/types";
 
 type Line = { key: number; productId: string; quantity: string };
+import { offsetFilterPages, useLocalTableFilter, usePagedTableFilter } from "./TableFilter";
+import type { FilterField } from "./table-filter";
+
 const PAGE_SIZE = 25;
+const historyPath = "/admin/stock-receipts";
+const historyPage = offsetFilterPages<StockReceiptSummary>(PAGE_SIZE);
+const historyFields: FilterField<StockReceiptSummary>[] = [
+  ["Mã phiếu", "number", row => row.id],
+  ["Ngày lập", "date", row => row.createdAt],
+  ["Nhà cung cấp", "text", row => row.supplierName],
+  ["Nguồn", "choice", row => row.source, { MANUAL: "Thủ công", CSV: "CSV" }],
+  ["Số dòng", "number", row => row.lineCount],
+  ["Tổng số lượng", "number", row => row.quantity],
+  ["Người lập", "text", row => row.createdBy],
+  ["Ghi chú", "text", row => row.note],
+];
+const itemFields: FilterField<StockReceipt["items"][number]>[] = [
+  ["SKU", "text", row => row.sku],
+  ["Sản phẩm", "text", row => row.productName],
+  ["Số lượng", "number", row => row.quantity],
+];
 const newLine = (key: number): Line => ({ key, productId: "", quantity: "1" });
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 
-export function StockReceipts() {
+export function StockReceipts({ productId }: { productId?: string }) {
   const [supplierId, setSupplierId] = useState("");
   const [lines, setLines] = useState<Line[]>([newLine(0)]);
   const nextLine = useRef(1);
@@ -24,6 +45,9 @@ export function StockReceipts() {
   const [receipt, setReceipt] = useState<StockReceipt>();
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
+  const advanced = usePagedTableFilter("lịch sử nhập kho", historyFields, historyPath, historyPage, revision);
+  const historyRows = advanced.active ? advanced.rows : history?.slice(0, PAGE_SIZE);
+  const items = useLocalTableFilter("sản phẩm trong phiếu", itemFields, receipt?.items);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -36,20 +60,29 @@ export function StockReceipts() {
       api<Product[]>("/admin/products", { signal: request.signal }),
       api<Supplier[]>("/admin/suppliers", { signal: request.signal }),
     ]).then(([rows, options]) => {
+      if (request.signal.aborted) return;
+      if (productId && revision === 0) {
+        const product = rows.find(row => String(row.id) === productId);
+        if (product?.supplier && options.some(option => option.id === product.supplier?.id)) {
+          setSupplierId(String(product.supplier.id));
+          setLines([{ ...newLine(0), productId }]);
+        } else setError("Không tìm thấy sản phẩm hoặc nhà cung cấp tương ứng.");
+      }
       setProducts(rows);
       setSuppliers(options);
     })
       .catch(error => { if (!request.signal.aborted) setError(message(error)); });
     return () => request.abort();
-  }, [revision]);
+  }, [revision, productId]);
 
   useEffect(() => {
+    if (advanced.active) return;
     const request = new AbortController();
     setHistory(undefined);
     void api<StockReceiptSummary[]>("/admin/stock-receipts?page=" + page, { signal: request.signal })
       .then(setHistory).catch(error => { if (!request.signal.aborted) setError(message(error)); });
     return () => request.abort();
-  }, [page, revision]);
+  }, [advanced.active, page, revision]);
 
   useEffect(() => { if (receipt) receiptHeading.current?.focus(); }, [receipt]);
 
@@ -115,18 +148,9 @@ export function StockReceipts() {
           <>
             {lines.map((line, index) => (
               <div className="dashboard-stock-line" key={line.key}>
-                <label>Sản phẩm {index + 1}
-                  <select required value={line.productId} disabled={busy}
-                    onChange={event => editLine(line.key, { productId: event.target.value })}>
-                    <option value="">Chọn sản phẩm</option>
-                    {supplierProducts.map(product => (
-                      <option key={product.id} value={product.id}
-                        disabled={lines.some(item => item.key !== line.key && item.productId === String(product.id))}>
-                        {product.sku} · {product.name} (tồn {product.stock})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <ProductPicker index={index + 1} disabled={busy} value={line.productId}
+                  products={supplierProducts.filter(p => !lines.some(other => other.key !== line.key && other.productId === String(p.id)))}
+                  onChange={productId => editLine(line.key, { productId })} />
                 <label>Số lượng<input type="number" min={1} max={1000000} required value={line.quantity} disabled={busy}
                   onChange={event => editLine(line.key, { quantity: event.target.value })} /></label>
                 <button type="button" className="chip" aria-label={"Bỏ sản phẩm " + (index + 1)} disabled={busy || lines.length === 1}
@@ -150,18 +174,20 @@ export function StockReceipts() {
           </div>
           {receipt.summary.supplierName && <p>Nhà cung cấp {receipt.summary.supplierName}</p>}
           {receipt.summary.note && <p>{receipt.summary.note}</p>}
+          {items.control}
           <DashboardTable label="Sản phẩm trong phiếu" columns={["SKU", "Sản phẩm", "Số lượng"]}>
-            {receipt.items.map(item => (
+            {items.rows?.map(item => (
               <tr key={item.productId}><th scope="row">{item.sku}</th><td>{item.productName}</td><td className="dashboard-number">{item.quantity}</td></tr>
             ))}
           </DashboardTable>
         </div>
       )}
       <h3>Lịch sử nhập kho</h3>
-      {!history && !error && <p role="status">Đang tải phiếu nhập…</p>}
-      {history && (
+      {advanced.control}
+      {!advanced.active && !history && !error && <p role="status">Đang tải phiếu nhập…</p>}
+      {historyRows && (
         <DashboardTable label="Lịch sử nhập kho" columns={["Phiếu", "Ngày lập", "Nhà cung cấp", "Nguồn", "Số dòng / số lượng", "Người lập", "Thao tác"]} wide>
-          {history.slice(0, PAGE_SIZE).map(row => (
+          {historyRows.map(row => (
             <tr key={row.id}>
               <th scope="row">#{row.id}</th><td>{dateFormat.format(new Date(row.createdAt))}</td>
               <td>{row.supplierName ?? "—"}</td>
@@ -169,11 +195,11 @@ export function StockReceipts() {
               <td><button type="button" className="chip" disabled={busy} onClick={() => void open(row.id)}>Xem phiếu</button></td>
             </tr>
           ))}
-          {!history.length && <tr><td colSpan={7}>Chưa có phiếu nhập ở trang này.</td></tr>}
+          {!advanced.active && !historyRows.length && <tr><td colSpan={7}>Chưa có phiếu nhập ở trang này.</td></tr>}
         </DashboardTable>
       )}
-      <DashboardPager label="Phân trang phiếu nhập" page={page} more={(history?.length ?? 0) > PAGE_SIZE}
-        busy={!history || busy} onPage={setPage} />
+      {advanced.active ? advanced.pager : <DashboardPager label="Phân trang phiếu nhập" page={page} more={(history?.length ?? 0) > PAGE_SIZE}
+        busy={!history || busy} onPage={setPage} />}
     </section>
   );
 }

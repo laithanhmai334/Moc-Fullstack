@@ -51,7 +51,7 @@ public class DeliveryPromiseService {
       AND NOT EXISTS (
         SELECT 1 FROM moc_delivery_attempt a
         WHERE a.order_id=d.order_id AND a.attempted_at<d.deadline
-          AND a.outcome IN ('DELIVERED','CUSTOMER_RESCHEDULED','CUSTOMER_UNREACHABLE')
+          AND a.outcome IN ('DELIVERED','CUSTOMER_RESCHEDULED','CUSTOMER_UNREACHABLE','CUSTOMER_REFUSED')
       )
       """;
 
@@ -109,13 +109,13 @@ public class DeliveryPromiseService {
         """, Boolean.class, source, user));
   }
 
-  private void requireAdmin(long admin) {
-    if (db.queryForObject("SELECT COUNT(*) FROM app_user WHERE id=? AND role='ADMIN'", Integer.class, admin) != 1)
+  private void requireStaff(long admin) {
+    if (db.queryForObject("SELECT COUNT(*) FROM app_user WHERE id=? AND role IN ('ADMIN','EMPLOYEE')", Integer.class, admin) != 1)
       throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Cần quyền quản trị");
   }
 
   public Map<String,Object> adminDates(long id, long admin) {
-    requireAdmin(admin);
+    requireStaff(admin);
     return db.queryForList("""
         SELECT eta_from, promised_date, revised_eta
         FROM moc_delivery_dates WHERE order_id=?
@@ -124,7 +124,7 @@ public class DeliveryPromiseService {
 
   @Transactional
   public void revise(long id, long admin, LocalDate date, String reason) {
-    requireAdmin(admin);
+    requireStaff(admin);
     if (date.isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))))
       throw ApiException.bad("Ngày dự kiến mới phải từ hôm nay trở đi");
     orders.lockOrder(id);

@@ -42,7 +42,7 @@ public class AdminReportController {
         GROUP BY day ORDER BY day DESC
         """, (rs, n) -> new Sales(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3)), start, end);
     var stock = db.query("""
-        SELECT id,sku,name,stock FROM product WHERE active AND stock<=5 ORDER BY stock,id LIMIT 25
+        SELECT id,sku,name,sellable(id,stock) AS stock FROM product WHERE active AND sellable(id,stock)<=5 ORDER BY stock,id LIMIT 25
         """, (rs, n) -> new Stock(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getInt(4)));
     return new Report(orders, sales, stock);
   }

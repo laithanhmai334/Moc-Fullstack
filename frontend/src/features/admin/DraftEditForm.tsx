@@ -4,6 +4,8 @@ import { api, message } from "@/lib/api";
 import type { CatalogOption } from "@/types";
 import { ProductDescriptionEditor } from "@/components/editor/ProductDescriptionEditor";
 import { ProductImageField } from "@/features/admin/ProductImageField";
+import { ProductPricingFields } from "./ProductPricingFields";
+import { SkuField } from "./SkuField";
 export type DraftPayload = Record<string, unknown>;
 export type DraftPatch = Record<string, string | number | null>;
 type Category = { id: number; name: string };
@@ -25,7 +27,7 @@ export function buildDraftPatch(
   patch.description = String(data.get("description") ?? "");
   patch.description_format = String(data.get("descriptionFormat") ?? "plain");
   patch.image_url = String(data.get("imageUrl") ?? "");
-  for (const key of ["price_vnd", "stock"]) {
+  for (const key of ["list_price_vnd", "cost_price_vnd", "discount_percent", "stock"]) {
     const raw = String(data.get(key) ?? "").trim();
     const value = raw === "" ? null : Number(raw);
     if (value !== null && (!Number.isSafeInteger(value) || value < 0))
@@ -132,22 +134,10 @@ export function DraftEditForm({
         Có thể lưu dở khi còn thiếu thông tin. Chỉ tạo sản phẩm khi đã đủ dữ
         liệu. Mã nguồn và dữ liệu nguồn ban đầu được giữ nguyên.
       </p>
-      {(
-        [
-          ["sku", "SKU", 50],
-          ["name", "Tên sản phẩm", 150],
-        ] as const
-      ).map(([key, label, max]) => (
-        <label key={key}>
-          {label}
-          <input
-            name={key}
-            maxLength={max}
-            defaultValue={text(key)}
-            disabled={disabled}
-          />
-        </label>
-      ))}
+      <SkuField categoryId={category} initialValue={text("sku")} disabled={disabled} />
+      <label>Tên sản phẩm
+        <input name="name" maxLength={150} defaultValue={text("name")} disabled={disabled} />
+      </label>
       <div className="admin-field draft-description-field">
         <ProductDescriptionEditor
           key={draft.id}
@@ -232,18 +222,8 @@ export function DraftEditForm({
         disabled={busy || descriptionUploading}
         onUploading={setImageUploading}
       />
-      <label>
-        Giá (₫)
-        <input
-          name="price_vnd"
-          type="number"
-          min={1}
-          max={100000000}
-          step={1}
-          defaultValue={text("price_vnd")}
-          disabled={disabled}
-        />
-      </label>
+      <ProductPricingFields list={text("list_price_vnd") || text("price_vnd")}
+        cost={text("cost_price_vnd")} discount={text("discount_percent") || "0"} disabled={disabled} draft />
       <input type="hidden" name="stock" value={text("stock") || "0"} />
       {error && (
         <p className="error draft-form-note" role="alert">

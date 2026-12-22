@@ -1,5 +1,6 @@
 package vn.moc.catalog;
 import java.util.List;
+import java.time.OffsetDateTime;
 import jakarta.validation.constraints.*;
 public record ProductInput(
  @NotBlank @Size(max=50) String sku,
@@ -18,4 +19,5 @@ public record ProductInput(
  @Positive Long supplierId,
  @Min(0) @Max(100000000) Long costPrice,
  @Min(1) @Max(100000000) Long listPrice,
- @Min(0) @Max(99) Integer discountPercent) {}
+ @Min(0) @Max(99) Integer discountPercent,
+ OffsetDateTime discountStartsAt, OffsetDateTime discountEndsAt) {}

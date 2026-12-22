@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "../store-policy.module.css";
 
-export const metadata: Metadata = { title: "Chính sách bảo mật | Mộc" };
+export const metadata: Metadata = { title: "Chính sách bảo mật" };
 
 export default function PrivacyPage() {
   return (
@@ -48,6 +48,15 @@ export default function PrivacyPage() {
         ảnh và đồng ý gửi ảnh để phân tích, Mộc kiểm tra chất lượng rồi gửi ảnh
         đạt yêu cầu đến Roboflow. Tính năng đánh giá da bằng ảnh không lưu ảnh
         vào cơ sở dữ liệu của Mộc.
+      </p>
+
+      <h2>Đánh giá sản phẩm</h2>
+      <p>
+        Mộc lưu số sao và nội dung đánh giá, đồng thời dùng thông tin đơn hàng
+        để xác minh bạn đã nhận sản phẩm. Khi bật kiểm duyệt tự động, Mộc chỉ gửi
+        phần nội dung đánh giá đến Google Gemini để kiểm tra trước khi công khai.
+        Đánh giá đã công khai có thể hiển thị phần tên cuối trong tên tài khoản của bạn.
+        Nội dung chờ duyệt được hiển thị cho bạn và quản trị viên phụ trách.
       </p>
 
       <h2>Xem và cập nhật thông tin</h2>

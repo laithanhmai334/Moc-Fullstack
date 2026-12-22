@@ -1,23 +1,30 @@
 "use client";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect } from "react";
+import { LoginLink } from "@/features/auth/LoginLink";
+import { currentPage, loginHref, staffDashboardPath, needsStaffReview } from "@/lib/login-navigation";
 import { useStore } from "@/providers/StoreProvider";
 export function AuthGate({
   children,
-  admin = false,
+  requiredRole,
+  redirectStaff = false,
   redirectGuests = false,
 }: {
   children: ReactNode;
-  admin?: boolean;
+  requiredRole?: "ADMIN" | "SHIPPER" | "EMPLOYEE" | "STAFF";
+  redirectStaff?: boolean;
   redirectGuests?: boolean;
 }) {
   const { user, ready, sessionUnavailable, reloadUser } = useStore();
   const pathname = usePathname();
   const router = useRouter();
+  const staffDashboard = redirectStaff || (requiredRole && needsStaffReview(user))
+    ? staffDashboardPath(user) : undefined;
   useEffect(() => {
-    if (ready && !sessionUnavailable && !user && redirectGuests) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [pathname, ready, redirectGuests, router, sessionUnavailable, user]);
+    if (ready && !sessionUnavailable && !user && redirectGuests) router.replace(loginHref(currentPage()));
+    if (staffDashboard) router.replace(staffDashboard);
+  }, [pathname, ready, redirectGuests, router, sessionUnavailable, staffDashboard, user]);
+  if (staffDashboard) return null;
   if (sessionUnavailable && !user) return (
     <div className="form-card">
       <p role="status">Không kết nối được để kiểm tra phiên đăng nhập.</p>
@@ -29,12 +36,13 @@ export function AuthGate({
     return (
       <div className="form-card">
         <h2>Đăng nhập để tiếp tục</h2>
-        <Link className="primary" href={{ pathname: "/login", query: { next: pathname } }}>
+        <LoginLink className="primary">
           Đăng nhập / Đăng ký
-        </Link>
+        </LoginLink>
       </div>
     );
-  if (admin && user.role !== "ADMIN")
-    return <p className="error">Khu vực dành cho quản trị viên.</p>;
+  const allowed = requiredRole === "STAFF" ? user.role === "ADMIN" || user.role === "EMPLOYEE" : user.role === requiredRole;
+  if (requiredRole && !allowed)
+    return <p className="error">{requiredRole === "SHIPPER" ? "Khu vực dành cho shipper." : "Bạn không có quyền truy cập khu vực này."}</p>;
   return children;
 }

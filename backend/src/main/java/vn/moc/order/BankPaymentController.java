@@ -14,7 +14,10 @@ public class BankPaymentController {
     this.payments=payments; this.orders=orders;
   }
   @GetMapping("/api/payment-options")
-  BankPaymentService.Options options() { return payments.options(); }
+  org.springframework.http.ResponseEntity<BankPaymentService.Options> options(@AuthenticationPrincipal CurrentUser user) {
+    return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+        .body(payments.options(user == null ? null : user.id()));
+  }
   @PostMapping("/api/orders/{id}/transfer-reported")
   OrderView report(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
     payments.report(id,user.id()); return orders.get(id,user.id());

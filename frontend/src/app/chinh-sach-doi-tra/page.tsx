@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "../store-policy.module.css";
 
-export const metadata: Metadata = { title: "Chính sách đổi trả | Mộc" };
+export const metadata: Metadata = { title: "Chính sách đổi trả" };
 
 export default function ReturnsPage() {
   return (

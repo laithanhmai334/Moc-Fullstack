@@ -5,6 +5,10 @@ import { DashboardTable } from "@/components/layout/DashboardTable";
 import { api, json, message, money } from "@/lib/api";
 import type { AdminAdvertisement, Product } from "@/types";
 
+import { ProductPicker } from "./ProductPicker";
+import { useLocalTableFilter } from "./TableFilter";
+import type { FilterField } from "./table-filter";
+
 const endpoint = "/admin/advertisements";
 const timeZone = "Asia/Ho_Chi_Minh";
 const displayTime = new Intl.DateTimeFormat("vi-VN", {
@@ -25,6 +29,15 @@ const statusLabels: Record<AdminAdvertisement["status"], string> = {
   HIDDEN: "Sản phẩm đang ẩn",
 };
 
+const advertisementFields: FilterField<AdminAdvertisement>[] = [
+  ["Sản phẩm", "text", row => row.productName],
+  ["SKU", "text", row => row.sku],
+  ["Giá bán hiện tại", "number", row => row.sellingPrice],
+  ["Ngày bắt đầu", "date", row => row.startsAt],
+  ["Ngày kết thúc", "date", row => row.endsAt],
+  ["Trạng thái", "choice", row => row.status, statusLabels],
+];
+
 export function AdminAdvertisements() {
   const [products, setProducts] = useState<Product[]>();
   const [ads, setAds] = useState<AdminAdvertisement[]>();
@@ -34,8 +47,21 @@ export function AdminAdvertisements() {
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
-  const productField = useRef<HTMLSelectElement>(null);
+  const productField = useRef<HTMLDivElement>(null);
+  const [productId, setProductId] = useState("");
+  const advanced = useLocalTableFilter("lịch quảng cáo", advertisementFields, ads);
   const activeProducts = products?.filter((product) => product.active) ?? [];
+
+  const selected = products?.find(p => String(p.id) === productId);
+  const choices = editing && !activeProducts.some(p => p.id === editing.productId)
+    ? [{
+        id: editing.productId,
+        name: editing.productName,
+        sku: editing.sku,
+        imageUrl: products?.find(p => p.id === editing.productId)?.imageUrl,
+        hidden: true,
+      }, ...activeProducts]
+    : activeProducts;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,12 +81,17 @@ export function AdminAdvertisements() {
   }, [revision]);
 
   useEffect(() => {
-    if (editing) productField.current?.focus();
+    if (editing) productField.current?.querySelector<HTMLElement>("input, button")?.focus();
   }, [editing]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (!choices.some(p => String(p.id) === productId)) {
+      setSaveError("Vui lòng chọn sản phẩm.");
+      productField.current?.querySelector("input")?.focus();
+      return;
+    }
     const form = event.currentTarget;
     const data = new FormData(form);
     const startsAt = `${data.get("startsAt")}:00+07:00`;
@@ -77,8 +108,7 @@ export function AdminAdvertisements() {
       const ad = await api<AdminAdvertisement>(
         editing ? `${endpoint}/${editing.id}` : endpoint,
         json(editing ? "PUT" : "POST", {
-          productId: Number(data.get("productId")),
-          advertisedPrice: Number(data.get("advertisedPrice")),
+          productId: Number(productId),
           startsAt,
           endsAt,
         }),
@@ -87,6 +117,7 @@ export function AdminAdvertisements() {
       setRevision((value) => value + 1);
       setNotice(editing ? "Đã cập nhật quảng cáo." : "Đã thêm quảng cáo.");
       form.reset();
+      setProductId("");
       setEditing(undefined);
     } catch (error) {
       setSaveError(message(error));
@@ -128,49 +159,22 @@ export function AdminAdvertisements() {
         key={editing?.id ?? "new"}
         onSubmit={save}
       >
-        <label>
-          Sản phẩm
-          <select
-            name="productId"
-            ref={productField}
-            required
-            defaultValue={editing?.productId ?? ""}
-            disabled={busy || (!activeProducts.length && !editing)}
-          >
-            <option value="">Chọn sản phẩm</option>
-            {editing &&
-              !activeProducts.some(
-                (product) => product.id === editing.productId,
-              ) && (
-                <option value={editing.productId}>
-                  {editing.sku} · {editing.productName} (đang ẩn)
-                </option>
-              )}
-            {activeProducts.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.sku} · {product.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Giá quảng cáo (₫)
-          <input
-            name="advertisedPrice"
-            type="number"
-            min="1"
-            max={Number.MAX_SAFE_INTEGER}
-            step="1"
-            required
-            disabled={busy}
-            defaultValue={editing?.advertisedPrice}
-            aria-describedby="advertisement-price-help"
+        <div ref={productField}>
+          <ProductPicker
+            products={choices}
+            value={productId}
+            disabled={busy || !choices.length}
+            onChange={id => {
+              setProductId(id);
+              setSaveError("");
+            }}
           />
-        </label>
-        <small id="advertisement-price-help">
-          Giá này hiển thị trong khung quảng cáo. Khi đặt hàng, hệ thống dùng
-          giá bán của sản phẩm.
-        </small>
+        </div>
+        <div className="admin-sale-price">
+          <span>Giá bán hiện tại</span>
+          <output>{selected ? money(selected.price) : "—"}</output>
+          <small>Giá trên quảng cáo tự cập nhật theo lịch giảm giá của sản phẩm.</small>
+        </div>
         <label>
           Bắt đầu (giờ Việt Nam)
           <input
@@ -215,6 +219,7 @@ export function AdminAdvertisements() {
               className="chip"
               disabled={busy}
               onClick={() => {
+                setProductId("");
                 setEditing(undefined);
                 setSaveError("");
               }}
@@ -224,28 +229,29 @@ export function AdminAdvertisements() {
           )}
         </div>
       </form>
+      {advanced.control}
       {!ads && !loadError && <p role="status">Đang tải quảng cáo…</p>}
       {ads?.length === 0 && <p>Chưa có quảng cáo.</p>}
-      {!!ads?.length && (
+      {!!advanced.rows?.length && (
         <DashboardTable
           wide
           label="Lịch quảng cáo"
           columns={[
             "Sản phẩm",
-            "Giá quảng cáo",
+            "Giá bán hiện tại",
             "Bắt đầu",
             "Kết thúc",
             "Trạng thái",
             "Thao tác",
           ]}
         >
-          {ads.map((ad) => (
+          {advanced.rows.map((ad) => (
             <tr key={ad.id}>
               <td>
                 {ad.productName}
                 <small> {ad.sku}</small>
               </td>
-              <td>{money(ad.advertisedPrice)}</td>
+              <td>{money(ad.sellingPrice)}</td>
               <td>
                 <time dateTime={ad.startsAt}>
                   {displayTime.format(new Date(ad.startsAt))}
@@ -264,6 +270,7 @@ export function AdminAdvertisements() {
                   aria-label={`Sửa quảng cáo ${ad.productName}`}
                   disabled={busy}
                   onClick={() => {
+                    setProductId(String(ad.productId));
                     setEditing(ad);
                     setSaveError("");
                     setNotice("");

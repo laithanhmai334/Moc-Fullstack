@@ -13,19 +13,24 @@ public class AuthRepository {
     this.db = db;
   }
 
+  private static final String USER_COLUMNS = """
+      u.*, (u.role NOT IN ('SHIPPER','EMPLOYEE') OR EXISTS (
+        SELECT 1 FROM eligible_staff e WHERE e.id=u.id)) AS eligible
+      """;
+
   public record Account(CurrentUser user, String hash, boolean enabled) {}
 
   public Optional<Account> byEmail(String email) {
     return db
         .query(
-            "SELECT * FROM app_user WHERE email=?",
+            "SELECT " + USER_COLUMNS + " FROM app_user u WHERE email=?",
             (rs, n) ->
                 new Account(
                     new CurrentUser(
                         rs.getLong("id"),
                         rs.getString("email"),
                         rs.getString("name"),
-                        rs.getString("role")),
+                        rs.getString("role"), rs.getBoolean("eligible")),
                     rs.getString("password_hash"), rs.getBoolean("enabled")),
             email)
         .stream()
@@ -37,13 +42,14 @@ public class AuthRepository {
     return byEmail(email).orElseThrow().user();
   }
 
-  public void session(String hash, long user, boolean mfaVerified, OffsetDateTime expiresAt) {
+  public void session(String hash, long user, boolean mfaVerified, OffsetDateTime expiresAt, String verifiedHash) {
     int created = db.update("""
         INSERT INTO auth_session(token_hash,user_id,expires_at,last_activity_at,mfa_verified)
-        SELECT ?,id,?,CURRENT_TIMESTAMP,? FROM app_user WHERE id=? AND enabled FOR SHARE
-        """, hash, expiresAt, mfaVerified, user);
+        SELECT ?,id,?,CURRENT_TIMESTAMP,? FROM app_user
+        WHERE id=? AND enabled AND (CAST(? AS TEXT) IS NULL OR password_hash=?) FOR SHARE
+        """, hash, expiresAt, mfaVerified, user, verifiedHash, verifiedHash);
     if (created == 0) throw new vn.moc.common.ApiException(
-        org.springframework.http.HttpStatus.UNAUTHORIZED, "Tài khoản đã bị khóa");
+        org.springframework.http.HttpStatus.UNAUTHORIZED, "Không thể tạo phiên. Vui lòng đăng nhập lại.");
   }
 
   public record SessionUser(CurrentUser user, boolean mfaVerified) {}
@@ -51,14 +57,14 @@ public class AuthRepository {
   public Optional<SessionUser> resolve(String hash) {
     return db
         .query(
-            "SELECT u.*,s.mfa_verified FROM app_user u JOIN auth_session s ON u.id=s.user_id WHERE s.token_hash=?"
+            "SELECT " + USER_COLUMNS + ",s.mfa_verified FROM app_user u JOIN auth_session s ON u.id=s.user_id WHERE s.token_hash=?"
                 + " AND u.enabled AND s.expires_at > CURRENT_TIMESTAMP AND s.last_activity_at > CURRENT_TIMESTAMP - INTERVAL '60' MINUTE",
             (rs, n) ->
                 new SessionUser(new CurrentUser(
                     rs.getLong("id"),
                     rs.getString("email"),
                     rs.getString("name"),
-                    rs.getString("role")), rs.getBoolean("mfa_verified")),
+                    rs.getString("role"), rs.getBoolean("eligible")), rs.getBoolean("mfa_verified")),
             hash)
         .stream()
         .findFirst();

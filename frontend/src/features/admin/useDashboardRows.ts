@@ -23,6 +23,7 @@ export function useDashboardRows<T>(path: string, page: number) {
 
   const current = response?.path === url ? response : undefined;
   return {
+    revision,
     rows: current?.rows?.slice(0, dashboardPageSize),
     more: (current?.rows?.length ?? 0) > dashboardPageSize,
     loading: !current,

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LoginLink } from "@/features/auth/LoginLink";
 import { apiPdf, ApiError, message } from "@/lib/api";
 
 export function ShippingLabelDownload({ path, filename, label, className }: {
@@ -11,7 +10,6 @@ export function ShippingLabelDownload({ path, filename, label, className }: {
   label: string;
   className: string;
 }) {
-  const pathname = usePathname();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
@@ -46,9 +44,9 @@ export function ShippingLabelDownload({ path, filename, label, className }: {
         <span aria-hidden="true">↓</span> {busy ? "Đang tải PDF…" : label}
       </button>
       {error && <p className="error" role="alert">
-        {error} {needsLogin && <Link className="textlink" href={{ pathname: "/login", query: { next: pathname } }}>
+        {error} {needsLogin && <LoginLink className="textlink">
           Đăng nhập lại
-        </Link>}
+        </LoginLink>}
       </p>}
     </div>
   );

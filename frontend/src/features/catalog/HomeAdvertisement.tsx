@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/catalog/ProductImage";
-import { money } from "@/lib/api";
+import { CatalogPrice } from "@/components/catalog/CatalogPrice";
 import { getAdvertisement } from "@/lib/public-catalog";
 import styles from "./home-advertisement.module.css";
 
@@ -25,14 +25,9 @@ export async function HomeAdvertisement() {
       <div className={styles.details}>
         <p className={styles.label}>Quảng cáo</p>
         <h2 id="home-advertisement-title">{ad.name}</h2>
-        {ad.advertisedPrice === ad.sellingPrice ? (
-          <p className={styles.price}>{money(ad.advertisedPrice)}</p>
-        ) : (
-          <p className={styles.price}>
-            Giá quảng cáo {money(ad.advertisedPrice)}
-            <small>Giá bán hiện tại {money(ad.sellingPrice)}</small>
-          </p>
-        )}
+        <p className={styles.price}>
+          <CatalogPrice price={ad.sellingPrice} listPrice={ad.listPrice} discountPercent={ad.discountPercent} />
+        </p>
         <p className={styles.schedule}>
           Hiển thị đến{" "}
           <time dateTime={ad.endsAt}>

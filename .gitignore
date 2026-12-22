@@ -8,3 +8,5 @@ target/
 .DS_Store
 *.tsbuildinfo
 *.log
+frontend/playwright-report/
+frontend/test-results/

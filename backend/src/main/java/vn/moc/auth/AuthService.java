@@ -32,21 +32,21 @@ public class AuthService {
     return repo.create(email, passwords.encode(password), name.trim());
   }
 
-  public CurrentUser login(String email, String password) {
+  public AuthRepository.Account login(String email, String password) {
     var a = repo.byEmail(email.trim().toLowerCase(Locale.ROOT));
     boolean valid = password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72
         && passwords.matches(password, a.map(AuthRepository.Account::hash).orElse(dummyHash));
     if (!valid || a.isEmpty() || !a.get().enabled())
       throw new ApiException(
           org.springframework.http.HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
-    return a.get().user();
+    return a.orElseThrow();
   }
 
-  public String issue(CurrentUser user, boolean mfaVerified) {
+  public String issue(CurrentUser user, boolean mfaVerified, String verifiedHash) {
     Instant issuedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     Instant expiresAt = issuedAt.plus(AuthJwt.LIFETIME);
     String token = jwt.issue(user, issuedAt, expiresAt);
-    repo.session(hash(token), user.id(), mfaVerified, expiresAt.atOffset(ZoneOffset.UTC));
+    repo.session(hash(token), user.id(), mfaVerified, expiresAt.atOffset(ZoneOffset.UTC), verifiedHash);
     return token;
   }
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {
   createContext,
   useContext,
@@ -16,22 +17,35 @@ interface Store {
   ready: boolean;
   sessionUnavailable: boolean;
   cart: CartLine[];
+  cartAddition: number;
   reloadUser: () => Promise<User | null>;
   endSession: () => void;
   logout: () => Promise<void>;
-  add: (id: number) => void;
+  add: (id: number, quantity?: number) => void;
   setQty: (id: number, n: number) => void;
   clear: () => void;
-  notice: string;
   notify: (s: string) => void;
 }
+
+type Notice = { text: string; cart?: true };
+
 const Context = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null),
     [ready, setReady] = useState(false),
     [sessionUnavailable, setSessionUnavailable] = useState(false),
     [cart, setCart] = useState<CartLine[]>([]),
-    [notice, notify] = useState("");
+    [cartAddition, setCartAddition] = useState(0),
+    [notice, setNotice] = useState<Notice | null>(null),
+    [noticeHovered, setNoticeHovered] = useState(false),
+    [noticeFocused, setNoticeFocused] = useState(false);
+
+  const notify = useCallback((text: string) => {
+    setNoticeHovered(false);
+    setNoticeFocused(false);
+    setNotice(text ? { text } : null);
+  }, []);
+
   const sessionVersion = useRef(0);
   const latestCart = useRef<CartLine[] | null>(null);
   function readCart(): CartLine[] {
@@ -83,9 +97,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [reloadUser]);
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => notify(""), 3000);
+    if (notice.cart && (noticeHovered || noticeFocused)) return;
+    const t = setTimeout(() => notify(""), notice.cart ? 7000 : 3000);
     return () => clearTimeout(t);
-  }, [notice]);
+  }, [notice, noticeFocused, noticeHovered, notify]);
   function update(next: CartLine[]) {
     latestCart.current = next;
     setCart(next);
@@ -101,18 +116,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ),
     );
   }
-  function add(id: number) {
+  function add(id: number, quantity = 1) {
     const cart = readCart();
     const line = cart.find((x) => x.productId === id);
-    if (line) setQty(id, line.quantity + 1);
-    else update([...cart, { productId: id, quantity: 1 }]);
-    notify("Đã thêm vào giỏ hàng");
+    if (!Number.isInteger(quantity) || quantity < 1 || (line?.quantity ?? 0) + quantity > 99) {
+      notify("Mỗi sản phẩm chỉ có thể thêm tối đa 99 đơn vị vào giỏ hàng.");
+      return;
+    }
+    if (line) setQty(id, line.quantity + quantity);
+    else update([...cart, { productId: id, quantity }]);
+    setCartAddition((count) => count + 1);
+    setNotice({ text: "Đã thêm vào giỏ hàng", cart: true });
   }
   async function logout() {
     await api("/auth/logout", json("POST", {}));
     endSession();
     notify("Đã đăng xuất");
   }
+  const noticeText = notice?.cart
+    ? `${notice.text}. Giỏ hàng có ${cart.reduce((sum, line) => sum + line.quantity, 0)} sản phẩm.`
+    : notice?.text;
+
   return (
     <Context.Provider
       value={{
@@ -120,13 +144,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ready,
         sessionUnavailable,
         cart,
+        cartAddition,
         reloadUser,
         endSession,
         logout,
         add,
         setQty,
         clear: () => update([]),
-        notice,
         notify,
       }}
     >
@@ -138,10 +162,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }}
       />
       {children}
-      {notice && (
-        <div className="toast" role="status" style={{ display: "block" }}>
-          {notice}
-        </div>
+      <div className="toast-status" role="status">
+        {noticeText}
+      </div>
+      {notice?.cart ? (
+        <Link
+          className="toast toast-cart"
+          href="/cart"
+          onNavigate={() => notify("")}
+          onPointerEnter={(event) => {
+            if (event.pointerType !== "touch") setNoticeHovered(true);
+          }}
+          onPointerLeave={() => setNoticeHovered(false)}
+          onFocus={() => setNoticeFocused(true)}
+          onBlur={() => setNoticeFocused(false)}
+        >
+          <span>{noticeText}</span>
+          <span className="toast-action">Xem giỏ hàng <span aria-hidden="true">↗</span></span>
+        </Link>
+      ) : notice && (
+        <div className="toast" aria-hidden="true">{notice.text}</div>
       )}
     </Context.Provider>
   );

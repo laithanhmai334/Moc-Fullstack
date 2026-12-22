@@ -1,5 +1,16 @@
 # Verification
 
+## Business-flow regression checks
+
+| Flow | Automated check | Staging check |
+| --- | --- | --- |
+| COD custody | Assigned shipper submits. Admin records a discrepancy. Shipper resubmits with a note. Admin confirms receipt. Retries preserve a single event and stale writes fail. | Reconcile one synthetic delivery through the shipper and admin screens. After a correction, enter the cumulative amount held by the store. |
+| SePay VA | Mocked provider captures partial, exact and excess payments. Tests cover absent or exhausted webhooks, provider refund retry, and webhook arrival during cancellation or expiry. | Use the merchant's SePay sandbox to create a VA, complete exact and partial payments, check external receipt data, and confirm the available refund process for an exception. |
+| Customer password reset | Mock SMTP captures the delivery. The test checks generic responses, single use, customer-only email and revocation of existing sessions. | Configure STARTTLS with a test mailbox and confirm delivery, expiration, and a successful login with the new password. |
+| Shared inventory and payroll | Concurrent exchange approvals reserve one remaining replacement once. Delivery completion racing settlement is recorded in the delivery's Vietnam calendar month. The boundary test uses timestamps around midnight in Vietnam. | Replay the complete exchange handoff on shipper devices and confirm both photos and review eligibility after delivery. |
+
+Use test accounts and synthetic images for SePay, SMTP, Cloudinary, Gemini and Roboflow checks. A provider stub supplies deterministic API coverage while staging verifies the configured integration.
+
 ## Storefront and checkout update — 20/11/2026
 
 - `mvn -B clean verify` passed against PostgreSQL 16 with Flyway through V21. All 41 tests passed, including stock concurrency, quote changes, login throttling, MFA replay rejection, SePay callback retries and refund reconciliation.

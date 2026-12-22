@@ -1,0 +1,131 @@
+#TÓM TẮT
+Một khách hàng khai báo da dầu, dự định chi 180.000 đồng và muốn tránh hương liệu. Cửa hàng có thể tìm thấy nhiều sản phẩm đúng loại da, nhưng một số đã hết hàng, một số vượt ngân sách và một số ghi thành phần bằng tên khác với tên khách nhập. Đề tài nghiên cứu cách chuyển yêu cầu của khách thành các điều kiện có thể kiểm tra trên dữ liệu sản phẩm, sau đó duy trì tính nhất quán từ lúc khách chọn hàng đến khi cửa hàng hoàn tất giao dịch.
+Website Mộc sử dụng Next.js cho giao diện, Spring Boot cho các dịch vụ nghiệp vụ và PostgreSQL cho dữ liệu giao dịch. Hệ thống lưu thông tin từng dòng hàng tại thời điểm mua, theo dõi việc giao nhận và đối soát số tiền thực thu. Các chức năng quản lý lô hàng, ca làm và tiền thu hộ cung cấp dữ liệu để giải thích những chênh lệch phát sinh khi vận hành.
+Thử nghiệm tách riêng hai phương thức xử lý gợi ý trên 15 sản phẩm giả lập với sáu cấu hình hồ sơ cho thấy chỉ một đồng chênh lệch ở ngưỡng ngân sách có thể làm danh sách chuyển từ tám sản phẩm sang rỗng. Mọi sản phẩm được trả về đều đạt 70 điểm. Khi có nhiều hơn tám ứng viên, mã sản phẩm quyết định sản phẩm nào xuất hiện. Kết quả này gợi ý cần đánh giá riêng khả năng tuân thủ điều kiện loại trừ và chất lượng sắp xếp.
+Từ khóa: thương mại điện tử, chăm sóc da, gợi ý dựa trên luật, quản lý tồn kho, đối soát.
+#ABSTRACT
+A shopper may specify a skin type, a spending limit and ingredients to avoid. Whether a store can honor these preferences depends on the product data it holds. Even a small difference in the way an ingredient is listed can change the outcome of a search.
+This thesis presents Mộc, a skincare storefront built with Next.js, Spring Boot and PostgreSQL. It examines the path from profile-based selection to checkout, delivery and reconciliation. The design records the terms of each sale at checkout and tracks payment, parcel custody and delivery separately. This makes it possible to explain why an order marked as delivered can still have an outstanding cash balance.
+An isolated experiment used the matching logic from the Java service, fifteen synthetic products and six profile configurations. Every returned item scored 70 points. When more than eight items qualified, the product identifier determined which items were shown. An exclusion entered as “parfum” left a product labelled “fragrance” in the results. These observations identify two distinct priorities for further work, namely ingredient normalization and evaluation of ranking quality against preferences expressed by shoppers.
+Keywords: skincare, e-commerce, rule-based recommendation, order fulfillment.
+#MỤC LỤC
+@TOC
+#DANH MỤC TỪ VIẾT TẮT
+|Ký hiệu|Diễn giải|Ý nghĩa trong đề tài
+|API|Application Programming Interface|Giao diện trao đổi dữ liệu giữa các dịch vụ
+|COD|Cash on Delivery|Khách trả tiền khi nhận hàng
+|CSRF|Cross Site Request Forgery|Giả mạo yêu cầu dựa trên phiên trình duyệt
+|ETA|Estimated Time of Arrival|Khoảng ngày dự kiến giao hàng
+|JWT|JSON Web Token|Thông tin phiên có chữ ký
+|MFA|Multi Factor Authentication|Xác thực nhiều yếu tố
+|SKU|Stock Keeping Unit|Mã phân biệt mặt hàng trong kho
+|VA|Virtual Account|Tài khoản định danh phục vụ nhận tiền
+|TC|Test Case|Ca kiểm thử với dữ liệu và tiêu chí đánh giá
+|UC|Use Case|Trường hợp sử dụng
+Các khoản tiền trong báo cáo dùng đồng Việt Nam. Các mốc ngày nghiệp vụ áp dụng múi giờ Việt Nam. Dữ liệu minh họa dùng tên sản phẩm giả lập.
+#Chương 1. GIỚI THIỆU
+##1.1 Đặt vấn đề và mục tiêu luận văn
+Khi mua mỹ phẩm trực tuyến, người mua thường phải mở từng trang chi tiết để so sánh giá, đọc nhãn thành phần và xác định loại da mà nhà sản xuất hướng đến. Bộ lọc danh mục giúp thu hẹp phạm vi tìm kiếm nhưng vẫn để lại cho người mua công việc đối chiếu từng điều kiện. Khó khăn tăng lên khi cùng một thành phần xuất hiện dưới nhiều cách viết.
+Về phía cửa hàng, một dòng dữ liệu sai có thể ảnh hưởng đến nhiều quyết định. Chẳng hạn, một serum được nhập nhầm loại da có thể lọt vào danh sách gợi ý. Nếu nhân viên sửa giá vốn sau khi bán và hệ thống dùng giá mới để tính lại lịch sử, lợi nhuận kỳ trước cũng thay đổi. Hai tình huống cùng bắt nguồn từ cách quản lý dữ liệu nhưng cần hai biện pháp khác nhau. Thông tin tư vấn cần được cập nhật theo nhãn sản phẩm, còn giao dịch cần lưu giá trị đã dùng tại thời điểm mua.
+Đề tài “Xây dựng website bán sản phẩm chăm sóc da” [1] đặt ra mục tiêu xây dựng một kênh bán hàng có thể giải thích vì sao một sản phẩm được đề xuất, xác nhận lại điều kiện mua trước khi tạo đơn và theo dõi trách nhiệm của từng bên sau khi giao hàng.
+##1.2 Câu hỏi nghiên cứu
+Câu hỏi thứ nhất là những điều kiện nào có thể kiểm tra chính xác từ hồ sơ da và danh mục hiện có. Câu hỏi thứ hai là điểm phù hợp có thực sự phân biệt các ứng viên sau khi lọc hay không. Câu hỏi thứ ba liên quan đến vận hành. Khi một thao tác được gửi hai lần, hoặc tiền về sau khi đơn bị hủy, cửa hàng dựa vào bản ghi nào để xử lý?
+#>1.3 Phạm vi và phương pháp
+Phạm vi khảo sát bắt đầu từ khi nhân viên khai báo sản phẩm đến khi khách nhận hàng và cửa hàng đối soát. Đơn vị phân tích thay đổi theo công việc. Người mua chọn một SKU, kho kiểm đếm từng lô, bộ phận giao nhận theo dõi kiện, còn quản trị viên đối chiếu từng khoản thu. Một mã đơn liên kết các công việc này nhưng không đủ để biểu diễn toàn bộ trạng thái của chúng.
+|Phạm vi|Dữ liệu chính|Tiêu chí xem xét
+|Chọn hàng|Hồ sơ, nhãn loại da, thành phần, giá|Giải thích được điều kiện đưa vào hoặc loại ra
+|Đặt mua|Báo giá, số lượng, khóa yêu cầu|Gửi lại cùng giao dịch không tạo đơn thứ hai
+|Thực hiện đơn|Sự kiện thanh toán, người giữ kiện|Xác định ai đang giữ hàng và số tiền cần đối soát
+|Hậu mãi|Dòng hàng, lần nhận, lần đổi|Xác định đúng số lượng và hạn đổi còn lại
+|Quản trị|Phiếu nhập, bảng lương, chi phí|Giải thích được số liệu theo kỳ
+Quá trình phân tích đối chiếu đề cương với các hợp đồng API, lớp dịch vụ và lịch sử thay đổi cơ sở dữ liệu [2–5]. Các tình huống biên được xây dựng bằng cách giữ nguyên phần lớn dữ liệu và thay đổi một điều kiện. Chương 4 tách kết quả đo trực tiếp khỏi các ví dụ tính toán và kết quả thử nghiệm đã lưu.
+##1.4 Kết quả cần đạt
+Sản phẩm cần hỗ trợ một giao dịch trọn vẹn từ lựa chọn đến nhận hàng. Đối với tư vấn, tiêu chí tối thiểu là tôn trọng các ràng buộc đã khai báo theo dữ liệu có sẵn. Đối với vận hành, tiêu chí là truy được quyết định thay đổi tồn, người chịu trách nhiệm và căn cứ tính tiền. Đánh giá hiệu quả chăm sóc da trên người sử dụng nằm ngoài phạm vi đề tài.
+#Chương 2. PHƯƠNG PHÁP THỰC HIỆN
+##2.1 Phân tích các mô hình lựa chọn sản phẩm
+Có thể tổ chức việc chọn sản phẩm theo ba cách. Với danh mục phân cấp, người mua bắt đầu từ loại sản phẩm. Với tìm kiếm có bộ lọc, họ chủ động quy định điều kiện. Với hồ sơ lưu sẵn, cửa hàng có thể dùng lại điều kiện ở những lần truy cập sau. Bảng 2.1 so sánh nhiệm vụ của người mua trong từng mô hình, dựa trên cùng tình huống chọn serum.
+~Bảng 2.1. So sánh các phương thức tìm kiếm
+|Mô hình|Việc người mua thực hiện|Giới hạn khi chọn serum
+|Duyệt danh mục|Mở nhóm serum và đọc từng nhãn|Phải đối chiếu thủ công ngân sách và thành phần
+|Lọc chủ động|Chọn loại da và khoảng giá|Phải nhớ và nhập lại tiêu chí nếu chưa lưu
+|Hồ sơ cá nhân|Khai báo một lần rồi gọi lại gợi ý|Phụ thuộc vào độ đầy đủ của dữ liệu và thời điểm cập nhật hồ sơ
+Mộc kết hợp tra cứu công khai với hồ sơ cá nhân. Người mới có thể xem danh mục hoặc trả lời bảng hỏi. Người đã đăng nhập có thể lưu ngân sách và danh sách thành phần cần tránh. Hai đường truy cập này giải quyết các nhu cầu khác nhau và dùng các tập đầu vào khác nhau.
+##2.2 Lựa chọn công nghệ
+Next.js tổ chức các trang theo đường dẫn và chuyển yêu cầu cùng nguồn dưới /api. Spring Boot tập trung các quyết định làm thay đổi đơn, tiền và hàng. PostgreSQL lưu quan hệ giữa các thực thể, đồng thời cung cấp giao dịch và khóa dòng cho các thao tác có thể tranh chấp. Flyway quản lý các thay đổi lược đồ theo phiên bản [2].
+#>2.2.1 Cơ sở lựa chọn phương pháp gợi ý
+Tài liệu của Google phân chia quá trình gợi ý thành tạo tập ứng viên, tính điểm và sắp xếp lại [9]. Cách nhìn này giúp đặt câu hỏi kiểm thử cho từng giai đoạn. Nếu một sản phẩm hết hàng xuất hiện trong kết quả thì cần xem lại điều kiện chọn ứng viên. Nếu mọi sản phẩm đều hợp lệ nhưng thứ tự ít phản ánh nhu cầu, cần xem xét hàm điểm và quy tắc xử lý đồng điểm.
+Trong bài toán của Mộc, một khách mới có thể khai báo ngân sách và loại da ngay ở lần truy cập đầu tiên. Hai thông tin này đủ để áp dụng luật dù khách chưa mua hàng. Dữ liệu về hành vi mua chung chỉ có ích khi số lần tương tác đủ để phân biệt sở thích của khách với ảnh hưởng của giá, tồn kho và vị trí hiển thị.
+|Phương pháp|Dữ liệu đầu vào|Vấn đề cần giải quyết
+|Luật theo hồ sơ|Điều kiện do khách cung cấp|Quy ước tên thành phần và cách xếp đồng điểm
+|Tương đồng nội dung|Tập thuộc tính sản phẩm đã chuẩn hóa|Xác định trọng số và xử lý trường thiếu
+|Lọc cộng tác|Lịch sử tương tác của nhiều khách|Khách mới và danh mục ít lượt mua
+##2.2.2 Giao dịch và khóa dòng
+Theo cơ chế khóa của PostgreSQL, thao tác yêu cầu khóa xung đột trên cùng một dòng phải chờ giao dịch đang giữ khóa kết thúc [10]. Tình huống hai giỏ hàng cùng chứa chai serum cuối cùng minh họa phạm vi bảo vệ cần thiết. Nếu chỉ khóa hai bản ghi đơn riêng biệt, mỗi giao dịch vẫn có thể dựa vào cùng một số dư kho cũ. Tài nguyên chung cần bảo vệ là lượng có thể phân bổ của mặt hàng đó.
+#>2.3 Tác nhân và phạm vi quyền hạn
+Khách vãng lai được nhận diện trong phạm vi từng đơn bằng cookie chuyên biệt. Tài khoản khách hàng xác lập quyền trên lịch sử cá nhân. Với nhân sự, quyền theo vai trò còn phụ thuộc tình trạng tài khoản và điều kiện nhận việc. Ví dụ, một người giao hàng đã đăng nhập vẫn có thể thiếu ca làm vào ngày dự kiến giao.
+~Bảng 2.2. Trách nhiệm của tác nhân
+|Tác nhân|Công việc chính|Giới hạn cần kiểm tra
+|Khách vãng lai|Duyệt, mua, theo dõi đơn khách|Cần bằng chứng truy cập riêng cho từng đơn
+|Khách hàng|Lưu hồ sơ, mua, yêu cầu đổi, đánh giá|Quyền sở hữu đơn và điều kiện hậu mãi
+|Nhân viên|Vận hành danh mục, kho và đơn theo quyền|Các quyết định tài chính và phân quyền dành cho quản trị
+|Người giao hàng|Nhận kiện, giao, thu hộ, trả hàng|Phân công cụ thể và tình trạng của từng chặng
+|Quản trị viên|Duyệt hồ sơ, điều phối, đối soát, chốt lương|Quyết định cần căn cứ và phiên bản dữ liệu còn hiệu lực
+|Dịch vụ ngoài|Thông báo giao dịch, phân loại ảnh|Đầu vào phải được kiểm tra trước khi dùng
+##2.4 Phân tích yêu cầu phi chức năng
+Khả năng truy vết đặc biệt quan trọng khi hai bên cùng thao tác trên một đơn. Với lệnh tạo mới, khóa yêu cầu giúp nhận diện lần gửi lại. Với lệnh sửa, số phiên bản giúp phát hiện người dùng đang xem dữ liệu cũ. Với webhook, mã giao dịch của bên thanh toán phân biệt thông báo lặp với hai lần chuyển tiền thực sự. Ba loại định danh này có phạm vi khác nhau nên không thể dùng thay thế cho nhau.
+#>2.5 Dữ liệu phục vụ tư vấn
+Mỗi sản phẩm cần có mã phân biệt, tên, nhóm, giá, số lượng có thể bán và thuộc tính mô tả. Trong các trường này, giá và tồn có thể so sánh bằng số. Loại da và thành phần được biểu diễn bằng chuỗi, vì vậy kết quả phụ thuộc quy ước nhập liệu. Chẳng hạn, “Water, Parfum” tạo hai phần tử khi tách bằng dấu phẩy. Nếu nhân viên dùng dấu chấm phẩy, bộ tách hiện tại sẽ đọc cả chuỗi thành một phần tử.
+##2.5.1 Gợi ý từ hồ sơ đã lưu
+Người dùng khai báo loại da, ngân sách, danh sách cần tránh và có thể chọn nhóm sản phẩm. Dịch vụ đọc hồ sơ, lấy danh mục rồi áp dụng lần lượt các điều kiện. Mỗi kết quả gồm thông tin sản phẩm, điểm và lý do. Khi danh sách rỗng, nhân viên hỗ trợ có thể đối chiếu từng điều kiện để tìm nguyên nhân thay vì mặc định rằng khách phải tăng ngân sách.
+##2.5.2 Tìm hiểu da qua bảng hỏi
+Bảng hỏi công khai cung cấp đầu vào cho bước hỗ trợ bằng ảnh. Nếu người dùng chọn gửi ảnh, dịch vụ kiểm tra độ sáng, độ nét, số khuôn mặt và vị trí khuôn mặt. Tuyến phân loại yêu cầu sự đồng ý trước khi gửi ảnh đạt điều kiện tới Roboflow. Khi nhãn trả về mơ hồ, hệ thống có trạng thái chưa kết luận [3].
+Sau khi có nhãn, thành phần SkinProductSuggestions gọi danh mục theo loại da với kích thước trang bằng ba. Yêu cầu này không mang danh sách cần tránh hay ngân sách từ hồ sơ. Người dùng có thể hiểu nhầm rằng mọi thẻ sản phẩm sau bảng hỏi đã được cá nhân hóa đầy đủ. Giao diện nên nêu rõ tiêu chí đã áp dụng ở mỗi màn hình.
+#>2.6 Đặc tả luồng mua hàng
+~Bảng 2.3. UC01 Báo giá và xác nhận đơn
+|Thuộc tính|Đặc tả
+|Tác nhân|Khách hàng hoặc khách vãng lai
+|Tiền điều kiện|Có ít nhất một mặt hàng với số lượng hợp lệ và thông tin giao nhận cần thiết
+|Kích hoạt|Người mua xác nhận giỏ hàng sau khi xem tổng tiền
+|Luồng chính|Máy chủ đọc lại sản phẩm, kiểm tra tồn, tính ưu đãi và tổng tiền. Khi yêu cầu hợp lệ, hệ thống lưu đơn cùng các dòng hàng và cập nhật tồn trong giao dịch.
+|Luồng thay thế|Nếu giá hoặc lượng có thể bán đã thay đổi, khách cần xem lại điều kiện mua. Nếu mất phản hồi, ứng dụng gửi lại cùng khóa yêu cầu.
+|Hậu điều kiện|Có thể tra cứu đơn bằng quyền truy cập tương ứng. Dòng hàng có căn cứ tính giá tại thời điểm mua.
+Hai khách có thể nhận cùng một báo giá khi kho còn một sản phẩm. Nếu cả hai cùng xác nhận, thông tin tại thời điểm báo giá không đủ để quyết định ai mua được. Điểm quyết định nằm trong giao dịch ghi đơn, nơi máy chủ kiểm tra lại dữ liệu và bảo vệ phần tồn đang cập nhật.
+##2.6.1 Quyền nhận lại đơn khách
+Khi khách vãng lai đặt hàng, hệ thống cấp cookie theo đơn. Sau khi đăng nhập trên trình duyệt còn cookie, khách có thể liên kết đơn với tài khoản. Quy trình này yêu cầu đồng thời phiên tài khoản và quyền truy cập đơn khách. Việc biết mã đơn chưa đủ căn cứ để chuyển lịch sử mua hàng.
+#>2.7 Thanh toán và đối soát
+Với COD, khách thanh toán cho người giao hàng. Cửa hàng chỉ biết chắc số tiền đã nhận sau khi đối soát. Với chuyển khoản, giao dịch có thể đến trước hoặc sau thời điểm khách trở lại trình duyệt. Do đó, việc khách mở trang thông báo thành công không đủ để ghi nhận đã thu tiền.
+~Bảng 2.4. UC02 Xử lý thông báo chuyển khoản
+|Tình huống|Quyết định nghiệp vụ|Dữ liệu đối chiếu
+|Đã thu đủ khi đơn còn hiệu lực|Ghi nhận thanh toán theo luồng xác minh|Đơn, định danh giao dịch và số tiền
+|Chuyển thiếu|Theo dõi phần còn thiếu|Tổng phải thu và số tiền hợp lệ đã nhận
+|Thông báo gửi lại|Đối chiếu định danh trước khi cộng tiền|Sự kiện đã lưu
+|Tiền đến sau hủy|Đưa vào diện xử lý ngoại lệ|Thời điểm hủy, biên nhận và số tiền
+|Khách báo đã trả|Tiếp nhận bằng chứng để xem xét|Khiếu nại, giao dịch và quyết định xử lý
+Thời hạn giữ đơn trực tuyến mặc định là 30 phút và có thể cấu hình. Tại ranh giới hết hạn, tác vụ hủy và luồng xác nhận tiền có thể chạy đồng thời. Khóa trên đơn buộc thao tác đến sau đọc trạng thái đã được cập nhật. Trường hợp đơn đã hủy cần xử lý khoản tiền đến muộn mà vẫn bảo toàn lịch sử hủy.
+##2.7.1 Đối soát thu hộ
+Giả sử người giao hàng thu 180.000 đồng và cửa hàng kiểm nhận 150.000 đồng. Chênh lệch ban đầu là 30.000 đồng. Khi nhận thêm 30.000 đồng, số lũy kế là 180.000 đồng. Nhập riêng 30.000 đồng vào trường lũy kế sẽ khiến hệ thống hiểu cửa hàng còn thiếu 150.000 đồng. Đây là lý do biểu mẫu cần thể hiện rõ đơn vị và ý nghĩa của số nhập.
+#>2.8 Giao hàng và trách nhiệm giữ kiện
+Kế hoạch phân công sử dụng ngày giao dự kiến theo giờ Việt Nam. Danh sách đề xuất lọc người đã được duyệt và có ca đáp ứng từng ngày cần thiết. Trước khi ghi, hệ thống kiểm tra lại các điều kiện vì người được chọn có thể vừa xin nghỉ hoặc đã phát sinh hạn chế thu hộ [3].
+~Bảng 2.5. UC03 Chuyển kiện giữa hai người giao hàng
+|Bước|Chủ thể|Bằng chứng và điều kiện chuyển tiếp
+|1|Quản trị viên|Chọn người thay thế đủ điều kiện và ghi chỉ dẫn gặp mặt
+|2|Người đang giữ kiện|Xác nhận giao ra kèm ảnh
+|3|Người được chỉ định|Xác nhận đã nhận đúng kiện
+|4|Quản trị viên|Kiểm tra lại điều kiện, hạn mức thu hộ và phê duyệt thay đổi
+|Ngoại lệ|Quản trị viên|Thu hồi yêu cầu sau khi xác minh người cũ còn giữ hoặc đã nhận lại kiện
+Trong thời gian chuyển giao, thao tác giao hàng thông thường bị khóa. Nếu người thứ hai chưa xác nhận, bộ phận điều phối cần xem lịch sử bàn giao trước khi chỉ định lại. Việc tự động đưa kiện về kho trên phần mềm ngay sau một lần giao thất bại sẽ tạo ra chênh lệch giữa sổ và hiện vật.
+##2.8.1 Phân biệt trả kiện và hoàn tồn
+Khi đơn còn hiệu lực, người mang hàng có thể trả kiện để cửa hàng đổi người giao. Số hàng này vẫn dành cho khách ban đầu. Khi đơn đã hủy, cửa hàng phải xác định lượng thực nhận và lượng đủ điều kiện bán lại. Hai nghiệp vụ có chung hành động nhận hàng tại kho, nhưng chỉ trường hợp thứ hai có thể giải phóng phần hàng đã giữ cho đơn.
+#>2.9 Đổi hàng và đánh giá sau mua
+Khách đề nghị đổi trên từng dòng của đơn đã giao và đã thanh toán. Hạn mặc định là bảy ngày kể từ khi nhận món hàng, có thể thay đổi bằng cấu hình. Hàng thay thế đã giao thành công có thời hạn riêng. Vì thế, hạn muộn nhất của đơn chỉ là thông tin tổng hợp. Khi tiếp nhận yêu cầu, hệ thống phải đọc hạn của đúng dòng [3].
+~Bảng 2.6. UC04 Kiểm tra yêu cầu đổi
+|Điều kiện|Kết quả xử lý
+|Dòng gốc còn số lượng hợp lệ|Dùng giá đơn vị đã lưu tại thời điểm mua
+|Món đã nhận qua lần đổi trước|Chỉ rõ lần đổi nguồn để xác định lượng và hạn
+|Chọn hai sản phẩm thay thế|Hai mã khác nhau, tổng đơn giá hiện tại không vượt đơn giá món trả
+|Từ chối sau khi đã lấy hàng|Theo dõi nghĩa vụ trả lại món đã nhận của khách
+|Đã có yêu cầu bị từ chối|Chính sách hiện tại chặn tạo thêm yêu cầu đổi cho đơn
+Ví dụ, một chai đã mua với giá 180.000 đồng có thể được xem xét đổi sang hai món giá 100.000 và 80.000 đồng nếu thỏa các điều kiện còn lại. Khi giá món thứ hai tăng lên 80.001 đồng, tổng giá trị vượt ngưỡng một đồng. Giá niêm yết mới của chai ban đầu không thay đổi căn cứ so sánh.
+##2.10 Đánh giá và kiểm duyệt
+Quyền viết đánh giá dựa trên lịch sử mua và điều kiện của mặt hàng. Quyết định hiển thị đánh giá là một bước riêng. Cách phân tách này cho phép cửa hàng tiếp nhận phản hồi từ người đã mua rồi xử lý nội dung cần kiểm duyệt mà vẫn giữ được liên kết với giao dịch.
+

@@ -1,0 +1,128 @@
+.panel {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.25rem;
+  padding: clamp(0.875rem, 3vw, 1.25rem);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: #fffefa;
+  overflow-wrap: anywhere;
+}
+
+.panel .header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel :is(h3, h4, p, dl, dd, ol, li) {
+  margin: 0;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.875rem 1.5rem;
+  padding: 0.875rem;
+  border-radius: 0.625rem;
+  background: #edf0e5;
+}
+
+.summary dt,
+.history time {
+  color: #526150;
+  font-size: 0.875rem;
+}
+
+.summary dd {
+  margin-block-start: 0.25rem;
+}
+
+.amount {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.amount,
+.historyEntry span {
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: #fffefa;
+  color: #2f523a;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.status[data-status="DISCREPANCY"] {
+  background: #fff1d3;
+  color: #694711;
+}
+
+.panel .form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel .form label {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.panel .form :is(input, textarea) {
+  width: 100%;
+  font: inherit;
+}
+
+.panel :is(.refresh, .submit) {
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #315a40;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+}
+
+.panel .refresh {
+  background: #fffefa;
+  color: #315a40;
+}
+
+.panel .submit {
+  justify-self: start;
+  background: #315a40;
+  color: #fff;
+}
+
+.panel :is(.refresh, .submit):focus-visible {
+  outline: 3px solid #b58435;
+  outline-offset: 3px;
+}
+
+.history {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.history ol {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.25rem;
+  margin-block-start: 0.625rem;
+}
+
+.historyEntry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}

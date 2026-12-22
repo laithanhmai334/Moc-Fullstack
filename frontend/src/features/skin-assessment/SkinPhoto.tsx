@@ -3,6 +3,7 @@
 import {
   type ChangeEvent,
   type ReactNode,
+  type Ref,
   useEffect,
   useRef,
   useState,
@@ -31,12 +32,14 @@ function PhotoPreview({ photo }: { photo: Blob }) {
 }
 
 export function SkinPhoto({
+  headingRef,
   photo,
   onPhoto,
   onWorking,
   disabled,
   children,
 }: {
+  headingRef: Ref<HTMLHeadingElement>;
   photo: PhotoDraft | null;
   onPhoto: (photo: PhotoDraft | null) => void;
   onWorking: (working: boolean) => void;
@@ -229,10 +232,12 @@ export function SkinPhoto({
 
   return (
     <section className={styles.panel} aria-labelledby="skin-photo-heading">
-      <h2 id="skin-photo-heading">Ảnh khuôn mặt (tùy chọn)</h2>
+      <h2 id="skin-photo-heading" ref={headingRef} tabIndex={-1}>
+        Quét mặt (tùy chọn)
+      </h2>
       <p>
         Dùng ánh sáng dịu và đều. Để lộ trán, hai má và cằm. Chọn ảnh mặt mộc,
-        không dùng bộ lọc.
+        không dùng bộ lọc. Bạn cũng có thể xem kết quả ngay.
       </p>
       <div className={styles.viewfinder}>
         <video

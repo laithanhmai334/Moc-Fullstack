@@ -1,0 +1,60 @@
+Một khách tạo tài khoản bằng email mới rồi tải lại trang tài khoản.
+Đăng nhập, mở lịch sử cá nhân rồi đăng xuất và yêu cầu lại trang vừa mở.
+Đăng nhập trên hai trình duyệt rồi đặt mật khẩu mới bằng liên kết còn hạn.
+Từ phiên khách hàng đã đăng nhập, yêu cầu báo cáo tài chính của tháng hiện hành.
+Kết hợp từ khóa với nhóm hàng và các điều kiện tìm kiếm trong cùng một truy vấn.
+Chọn các dấu hiệu da khô, hoàn thành bảng hỏi và bỏ qua chụp ảnh.
+Dùng ảnh giả lập đủ chất lượng, đã đồng ý gửi và mô hình trả đúng một nhãn hỗ trợ.
+Đặt ngân sách bằng giá Serum Mây và khai báo tránh thành phần có trong Serum Nắng.
+Thêm một Serum Nắng và hai Serum Mây rồi tải lại giỏ hàng.
+Chọn địa chỉ đã lưu ở Đà Nẵng rồi mở lại giỏ để kiểm tra vùng nhận.
+Báo giá hai Serum Mây và một Serum Nắng giao tại Thành phố Hồ Chí Minh, chưa áp mã.
+Áp mã QA10 giảm 10% với trần 30.000 đồng cho đơn 460.000 đồng.
+Mua hai Serum Mây giá 180.000 đồng mỗi chai và một Serum Nắng giá 100.000 đồng.
+Khách Bình Minh thử mở đơn chờ xác nhận thuộc tài khoản Hà An.
+Chia ba đơn đồng giá thành hai trang và đối chiếu tập mã trước và sau khi ghép.
+Mở bước trả tiền cho một đơn chuyển khoản còn hiệu lực, quan sát thông tin thanh toán.
+Cho sự kiện thu tiền và tác vụ hết hạn cùng xử lý một đơn tại ranh giới giữ chỗ.
+Khách gửi hai lần yêu cầu hủy cùng đơn đang đủ điều kiện và đối chiếu tồn.
+Nhận lại đơn bị hủy có sản phẩm hỏng, chỉ nhập phần được phép bán.
+Chọn một người có hồ sơ đã duyệt và có ca trên toàn bộ khoảng hẹn.
+Người vừa được phân công xác nhận nhận kiện tại kho trước khi giao cho khách.
+Giao một chai trị giá 180.000 đồng, thu đủ và gửi ảnh minh chứng.
+Ghi nhận việc khách đề nghị nhận vào ngày khác và kiểm tra ngày hẹn mới.
+Điều phối yêu cầu thu hồi kiện, người giao trả lại rồi kho kiểm nhận.
+Người giao cũ gửi ảnh, người thay thế xác nhận và quản trị phê duyệt chuyển giao.
+Đánh dấu một kiện thất lạc, sau đó ghi nhận tìm lại và kiểm tra hiện vật.
+Người giao đã thu đủ khai nộp tiền cho cửa hàng và chờ kiểm nhận.
+Cửa hàng nhận 150.000 đồng rồi nhận bổ sung 30.000 đồng trên đơn 180.000 đồng.
+Khách gửi bằng chứng đã chuyển khoản khi đơn vẫn chưa được ghi nhận thanh toán.
+Xử lý khoản phải hoàn qua tài khoản khách và bổ sung chứng từ sau khi chuyển.
+Đổi món trị giá 180.000 đồng lấy hai món có tổng giá bằng đúng mức này.
+Duyệt yêu cầu có đủ sản phẩm thay và đối chiếu tồn trước và sau duyệt.
+Người được phân công lấy sản phẩm cũ từ khách và nộp bằng chứng.
+Hoàn thành chặng giao sản phẩm mới sau khi kho chấp nhận hàng trả.
+Với yêu cầu bị bác sau khi lấy hàng, ghi nhận việc trả lại món cũ cho khách.
+Khách đã nhận sản phẩm gửi nhận xét và điểm đánh giá trên chính đơn mua đó.
+Tạo một sản phẩm có mã mới cùng các thông tin bắt buộc và kiểm tra lại danh mục.
+Tải tám dòng đúng mẫu và chỉ xuất bản Serum Mây sau khi xem trước.
+Đặt năm chai giá nhập 100.000 đồng và hai chai giá nhập 60.000 đồng từ cùng nguồn.
+Nhập thủ công thêm ba Serum Mây và hai Serum Nắng trên số dư 20 và 12 chai.
+Giữ nguyên khoản mua 620.000 đồng chưa thanh toán rồi chuyển ngày thử qua hạn trả.
+Quản trị viên duyệt đúng bản thông tin mới nhất mà nhân viên đã gửi.
+Với ca 08 giờ đến 17 giờ, ghi nhận vào lúc 08 giờ 15 và ra lúc 17 giờ.
+Tạo báo cáo tư vấn sai gắn với đơn và kiểm tra số lỗi khi chưa có quyết định.
+Thu hồi lỗi làm giảm 60.000 đồng tiền thưởng trước khi trả khoản lương cơ sở ba triệu đồng.
+Tính 450 phút làm trong ca theo đơn giá 60.000 đồng mỗi giờ.
+Chốt kỳ đã kết thúc kèm chứng từ rồi gửi lại thao tác thanh toán.
+Mở một thông báo chưa đọc hai lần và đối chiếu chỉ số trên hộp thư.
+Tính trên đơn 460.000 đồng, vốn 260.000 đồng, lương 80.000 đồng và bao bì 20.000 đồng.
+Kiểm tra trang chủ trước và đúng mốc 09 giờ bắt đầu quảng cáo.
+Mở đơn trễ hẹn đủ điều kiện và thực hiện nhận ưu đãi.
+Nhân viên xác nhận đơn thu tiền khi giao còn ở bước chờ.
+Nhận đầy đủ hai dòng mua, mỗi dòng có một lô hợp lệ và còn hạn sử dụng.
+Gắn mã lô cho bốn trong số 20 chai chưa phân loại.
+Xuất năm chai khi lô gần hạn có ba, lô tiếp theo có bốn và tồn tự do còn 13.
+Kiểm đếm một ngăn kho có số thực tế thấp hơn sổ và ghi lý do.
+Nhân sự chưa vào ca gửi đơn nghỉ và quản trị viên phê duyệt.
+Nhân viên mở bảng lương đã thanh toán và xác nhận nhận tiền hai lần.
+Gửi hai lần cùng khóa cho khoản bao bì bổ sung 10.000 đồng trên mức ban đầu 20.000 đồng.
+Người bị ghi lỗi gửi giải trình khi quyết định còn hiệu lực rồi kiểm tra lịch sử.

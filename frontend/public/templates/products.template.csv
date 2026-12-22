@@ -1,1 +1,1 @@
-sku,name,category_name,description,description_format,price_vnd,skins,ingredients,image_url
+sku,name,category_name,description,description_format,cost_price_vnd,list_price_vnd,discount_percent,skins,ingredients,image_url

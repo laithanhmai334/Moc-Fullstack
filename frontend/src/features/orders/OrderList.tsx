@@ -1,74 +1,112 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DashboardTable } from "@/components/layout/DashboardTable";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, message, money } from "@/lib/api";
+import { api, ApiError, message, money, statusLabel } from "@/lib/api";
 import { useStore } from "@/providers/StoreProvider";
 import { isLongId } from "@/lib/ids";
 import type { Order } from "@/types";
-import { OrderStatusBadge } from "./OrderProgress";
+import { OrderStatusBadge, orderActionLabels } from "./OrderProgress";
 import { OrderItems } from "./OrderItems";
 import { GuestOrderNotice } from "./GuestOrderNotice";
 
+import { usePagedTableFilter } from "@/features/admin/TableFilter";
+import type { FilterField } from "@/features/admin/table-filter";
+
 const PAGE_SIZE = 20;
+const orderFields: FilterField<Order>[] = [
+  ["Mã đơn", "number", row => row.id],
+  ["Ngày đặt", "date", row => row.createdAt],
+  ["Người nhận", "text", row => row.recipient],
+  ["Sản phẩm", "text", row => row.items.map(item => item.productName)],
+  ["SKU", "text", row => row.items.flatMap(item => item.sku ? [item.sku] : [])],
+  ["Trạng thái đơn", "choice", row => row.status, statusLabel],
+  ["Thanh toán", "choice", row => row.payment?.status, { PAID: "Đã thanh toán", UNPAID: "Chưa thanh toán" }],
+  ["Phương thức", "choice", row => row.payment?.method, { COD: "COD", SEPAY: "SePay" }],
+  ["Tổng tiền", "number", row => row.total],
+];
+const adminOrderFields: FilterField<Order>[] = [
+  ...orderFields,
+  ["Trạng thái xử lý", "choice", row => row.actionStatus, orderActionLabels],
+  ["Đối soát COD", "choice", row => row.codHandoverStatus, {
+    PENDING: "Chưa bàn giao", SUBMITTED: "Chờ cửa hàng đối soát",
+    DISCREPANCY: "Có chênh lệch", RECEIVED: "Cửa hàng đã nhận đủ", ADJUSTED: "Đã chốt chênh lệch",
+  }],
+];
+
+function loadOrders(path: string, size: number, before: string | undefined, signal: AbortSignal) {
+  const query = new URLSearchParams({ limit: String(size + 1) });
+  if (before) query.set("before", before);
+  return api<Order[]>(path + (path.includes("?") ? "&" : "?") + query, { signal });
+}
+
+async function loadOrderFilterPage(path: string, _page: number, cursor: string | undefined, signal: AbortSignal) {
+  const size = 99;
+  const result = await loadOrders(path, size, cursor, signal);
+  const rows = result.slice(0, size);
+  return { rows, next: result.length > size ? String(rows[size - 1].id) : undefined };
+}
+
+// Older guest cookies may only authorize the individual receipt URL.
+function GuestOrderLookup() {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  function openOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const id = String(new FormData(event.currentTarget).get("orderId") ?? "").trim().replace(/^#/, "");
+    if (!isLongId(id)) {
+      setError("Nhập mã đơn hàng hợp lệ.");
+      return;
+    }
+    setError("");
+    router.push(`/guest-order/${id}`);
+  }
+
+  return (
+    <details>
+      <summary>Mở đơn cũ bằng mã</summary>
+      <form className="dashboard-toolbar" aria-label="Mở đơn cũ bằng mã" onSubmit={openOrder}>
+        <label>Mã đơn hàng<input name="orderId" type="search" inputMode="numeric" maxLength={20} placeholder="VD: #123" /></label>
+        <button className="chip" type="submit">Mở đơn</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </form>
+    </details>
+  );
+}
 
 export function OrderList({ admin = false, guest = false }: { admin?: boolean; guest?: boolean }) {
   const { endSession, sessionUnavailable } = useStore();
   const [issues, setIssues] = useState(false);
-  const [cursors, setCursors] = useState<Pick<Order, "id" | "total">[]>([]);
+  const [actionStatus, setActionStatus] = useState("");
+  const [cursors, setCursors] = useState<string[]>([]);
   const [revision, setRevision] = useState(0);
-  const [orders, setOrders] = useState<Order[]>();
+  const [normalOrders, setOrders] = useState<Order[]>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [sort, setSort] = useState("");
-  const [filters, setFilters] = useState("");
-  const [filterError, setFilterError] = useState("");
-  const guestOrderId = guest ? new URLSearchParams(filters).get("orderId") : null;
   const before = cursors.at(-1);
   const base = admin ? "/admin/orders" : guest ? "/guest/orders" : "/orders";
 
-  function applyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
-    const id = String(fields.get("orderId") ?? "").trim().replace(/^#/, "");
-    if (id && !isLongId(id)) {
-      setFilterError("Nhập mã đơn hàng hợp lệ.");
-      return;
-    }
-    if (id) params.set("orderId", id);
-    const from = String(fields.get("from") ?? "");
-    const to = String(fields.get("to") ?? "");
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
-    if (from && to && from > to) {
-      setFilterError("Từ ngày phải trước hoặc trùng với ngày kết thúc.");
-      return;
-    }
-    setFilterError("");
-    setCursors([]);
-    setFilters(params.toString());
-  }
+  const adminQuery = new URLSearchParams();
+  if (admin && issues) adminQuery.set("issues", "true");
+  if (admin && actionStatus) adminQuery.set("actionStatus", actionStatus);
+  const path = adminQuery.size ? `${base}?${adminQuery}` : base;
+  const advanced = usePagedTableFilter("đơn hàng", admin ? adminOrderFields : orderFields,
+    path, loadOrderFilterPage, revision, PAGE_SIZE);
+  const orders = advanced.active ? advanced.rows : normalOrders;
 
   useEffect(() => {
+    if (advanced.active) return;
     const request = new AbortController();
     const timeout = setTimeout(() => {
       request.abort();
       setError("Tải đơn hàng quá lâu. Vui lòng thử lại.");
       setLoading(false);
     }, 15000);
-    const params = new URLSearchParams(filters);
-    params.set("limit", String(PAGE_SIZE + 1));
-    if (sort) params.set("sort", sort);
-    if (before) {
-      params.set("before", String(before.id));
-      if (sort) params.set("beforeTotal", String(before.total));
-    }
-    if (admin && issues) params.set("issues", "true");
     setLoading(true);
     setError("");
-    api<Order[]>(`${base}?${params}`, { signal: request.signal })
+    loadOrders(path, PAGE_SIZE, before, request.signal)
       .then(value => { if (!request.signal.aborted) setOrders(value); })
       .catch(error => {
         if (request.signal.aborted) return;
@@ -87,34 +125,21 @@ export function OrderList({ admin = false, guest = false }: { admin?: boolean; g
       clearTimeout(timeout);
       request.abort();
     };
-  }, [admin, base, before, endSession, filters, guest, issues, revision, sort]);
+  }, [advanced.active, before, endSession, guest, path, revision]);
 
   return (
     <section aria-label={admin ? "Quản lý đơn hàng" : "Đơn hàng của bạn"}>
-      {guest && !sessionUnavailable && <GuestOrderNotice returnTo="/orders" />}
-      {!admin && (
-        <form className="dashboard-toolbar customer-order-filters" aria-label="Tìm đơn hàng"
-          onSubmit={applyFilters} onReset={() => { setSort(""); setFilters(""); setFilterError(""); setCursors([]); }}>
-          <label>Mã đơn hàng<input name="orderId" type="search" inputMode="numeric" maxLength={20} placeholder="VD: #123" /></label>
-          <label>Từ ngày<input name="from" type="date" max="9999-12-31" /></label>
-          <label>Đến ngày<input name="to" type="date" max="9999-12-31" /></label>
-          <label>Sắp xếp
-            <select value={sort} onChange={event => { setSort(event.target.value); setCursors([]); }}>
-              <option value="">Mới nhất</option>
-              <option value="PRICE_DESC">Giá cao đến thấp</option>
-              <option value="PRICE_ASC">Giá thấp đến cao</option>
-            </select>
-          </label>
-          <div className="customer-order-filter-actions">
-            <button className="primary" type="submit">Tìm đơn</button>
-            <button className="chip" type="reset">Xóa bộ lọc</button>
-          </div>
-          {filterError && <p className="error" role="alert">{filterError}</p>}
-        </form>
-      )}
+      {guest && !sessionUnavailable && <GuestOrderNotice />}
+      {guest && <GuestOrderLookup />}
       {admin && <h2>Quản lý đơn hàng</h2>}
       {admin && (
         <div className="order-list-actions">
+          <label>Trạng thái xử lý
+            <select value={actionStatus} onChange={event => { setCursors([]); setActionStatus(event.target.value); }}>
+              <option value="">Tất cả</option>
+              {Object.entries(orderActionLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+            </select>
+          </label>
           <label className="order-issue-filter">
             <input type="checkbox" checked={issues}
               onChange={event => { setCursors([]); setIssues(event.target.checked); }} />
@@ -122,20 +147,20 @@ export function OrderList({ admin = false, guest = false }: { admin?: boolean; g
           </label>
         </div>
       )}
-      <div aria-busy={loading}>
-        {error && (
+      {advanced.control}
+      <div aria-busy={advanced.active ? advanced.loading : loading}>
+        {!advanced.active && error && (
           <p className="error" role="alert">{error} <button className="chip" onClick={() => setRevision(n => n + 1)}>Thử lại</button></p>
         )}
-        {!orders ? loading && <p role="status">Đang tải đơn hàng…</p> : !orders.length && filters ? (
-          <p role="status">Không có đơn hàng phù hợp bộ lọc.
-            {guestOrderId && <> <Link className="textlink" href={`/guest-order/${guestOrderId}`}>Mở trực tiếp đơn #{guestOrderId}</Link></>}
-          </p>
+        {advanced.active && !orders?.length ? null : !orders ? loading && <p role="status">Đang tải đơn hàng…</p> : !orders.length && actionStatus ? (
+          <p role="status">Không có đơn hàng phù hợp bộ lọc.</p>
         ) : !orders.length && guest ? (
-          <p>Chưa tìm thấy đơn hàng trên trình duyệt này. Nếu bạn còn mã đơn, hãy nhập ở ô Mã đơn hàng.</p>
+          <p>Chưa tìm thấy đơn hàng trên trình duyệt này. Nếu còn mã đơn, bạn có thể chọn “Mở đơn cũ bằng mã”.</p>
         ) : !orders.length ? (
           <p>{issues ? "Không có đơn cần xử lý." : "Chưa có đơn hàng."}{!admin && <> <Link className="textlink" href="/products">Khám phá sản phẩm</Link></>}</p>
         ) : (
-          <DashboardTable label={admin ? "Danh sách đơn hàng" : "Đơn hàng của bạn"} className="dashboard-order-table"
+          <DashboardTable label={admin ? "Danh sách đơn hàng" : "Đơn hàng của bạn"}
+            className={admin ? "admin-order-table" : "dashboard-order-table"} wide={admin}
             columns={["Đơn / ngày đặt", "Sản phẩm", "Trạng thái", "Tổng tiền"]}>
             {orders.slice(0, PAGE_SIZE).map(order => (
               <tr key={order.id} className="dashboard-order" data-status={order.status} role="row">
@@ -145,7 +170,9 @@ export function OrderList({ admin = false, guest = false }: { admin?: boolean; g
                 </th>
                 <td className="dashboard-order-items"><OrderItems items={order.items} preview /></td>
                 <td className="dashboard-order-status">
-                  <OrderStatusBadge order={order} />
+                  <OrderStatusBadge order={order} admin={admin} />
+                  {admin && order.actionStatus && order.actionStatus !== "DISPUTE_REVIEW" && <small>{orderActionLabels[order.actionStatus]}</small>}
+                  {admin && order.actionStatus === "DISPUTE_REVIEW" && !order.disputeStatus && <small>Có yêu cầu đối chiếu</small>}
                   {order.cancellationReason === "CUSTOMER_UNREACHABLE" && <small>Không liên hệ được người nhận</small>}
                   {order.refundStatus === "PENDING" && <small>Đang hoàn tiền</small>}
                   {order.refundStatus === "REFUNDED" && <small>Đã hoàn tiền</small>}
@@ -157,14 +184,14 @@ export function OrderList({ admin = false, guest = false }: { admin?: boolean; g
             ))}
           </DashboardTable>
         )}
-        {(cursors.length > 0 || (orders?.length ?? 0) > PAGE_SIZE) && (
+        {advanced.active ? advanced.pager : (cursors.length > 0 || (orders?.length ?? 0) > PAGE_SIZE) && (
           <nav className="pagination" aria-label="Phân trang đơn hàng">
             <button className="chip" disabled={loading || !cursors.length} onClick={() => setCursors(value => value.slice(0, -1))}>← Trước</button>
             <span>Trang {cursors.length + 1}</span>
             <button className="chip" disabled={loading || !!error || !orders || orders.length <= PAGE_SIZE}
               onClick={() => {
                 const lastOrder = orders?.[PAGE_SIZE - 1];
-                if (lastOrder) setCursors(value => [...value, { id: lastOrder.id, total: lastOrder.total }]);
+                if (lastOrder) setCursors(value => [...value, String(lastOrder.id)]);
               }}>Sau →</button>
           </nav>
         )}

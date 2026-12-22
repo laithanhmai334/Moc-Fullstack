@@ -30,10 +30,11 @@ public class GuestOrderController {
   private final SepayService sepay;
   private final SepayVaController sepayVa;
   private final AuthAttemptLimiter limits;
+  private final OrderNotifications notifications;
   private final boolean secure;
 
   public GuestOrderController(OrderService service, OrderRepository orders, OrderCancellationService cancellations,
-      SepayService sepay, SepayVaController sepayVa, AuthAttemptLimiter limits,
+      SepayService sepay, SepayVaController sepayVa, AuthAttemptLimiter limits, OrderNotifications notifications,
       @Value("${moc.cookie-secure}") boolean secure) {
     this.service = service;
     this.orders = orders;
@@ -41,6 +42,7 @@ public class GuestOrderController {
     this.sepay = sepay;
     this.sepayVa = sepayVa;
     this.limits = limits;
+    this.notifications = notifications;
     this.secure = secure;
   }
 
@@ -60,6 +62,29 @@ public class GuestOrderController {
   List<OrderView> list(HttpServletRequest request, @RequestParam(required = false) Long before,
       @RequestParam(defaultValue = "21") int limit, @Valid @ModelAttribute OrderFilters filters) {
     OrderController.checkedLimit(before, limit);
+    return orders.listGuest(proofs(request), before, limit, filters);
+  }
+
+  @GetMapping({"/notifications", "/{orderId}/notifications"})
+  OrderNotifications.Inbox notifications(HttpServletRequest request,
+      @RequestParam(required = false) Long before, @RequestParam(defaultValue = "20") int limit,
+      @RequestParam(required = false) OrderNotifications.Category category) {
+    return notifications.list(OrderNotifications.guest(proofs(request)), before, limit, category);
+  }
+
+  @PostMapping({"/notifications/{id}/read", "/{orderId}/notifications/{id}/read"})
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void readNotification(HttpServletRequest request, @PathVariable long id) {
+    notifications.read(OrderNotifications.guest(proofs(request)), id);
+  }
+
+  @PostMapping({"/notifications/read-all", "/{orderId}/notifications/read-all"})
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void readAllNotifications(HttpServletRequest request) {
+    notifications.readAll(OrderNotifications.guest(proofs(request)));
+  }
+
+  private Map<Long, String> proofs(HttpServletRequest request) {
     var proofs = new HashMap<Long, String>();
     var cookies = request.getCookies();
     if (cookies != null) {
@@ -76,7 +101,7 @@ public class GuestOrderController {
         }
       }
     }
-    return orders.listGuest(proofs, before, limit, filters);
+    return proofs;
   }
 
   @GetMapping("/{id}")
@@ -99,7 +124,7 @@ public class GuestOrderController {
   }
 
   @GetMapping("/{id}/sepay-va")
-  Map<String, Object> sepayVa(@PathVariable long id, HttpServletRequest request) {
+  SepayVaController.View sepayVa(@PathVariable long id, HttpServletRequest request) {
     orders.getGuest(id, requireProof(request, id));
     return sepayVa.view(id);
   }
@@ -119,13 +144,13 @@ public class GuestOrderController {
         .httpOnly(true).secure(secure).sameSite("Lax").maxAge(ttl).build();
   }
 
-  private String requireProof(HttpServletRequest request, long id) {
+  static String requireProof(HttpServletRequest request, long id) {
     var proof = readProof(request, id);
     if (proof == null) throw ApiException.missing();
     return proof;
   }
 
-  private String readProof(HttpServletRequest request, long id) {
+  private static String readProof(HttpServletRequest request, long id) {
     var cookie = WebUtils.getCookie(request, COOKIE_PREFIX + id);
     return cookie == null ? null : hashToken(cookie.getValue());
   }

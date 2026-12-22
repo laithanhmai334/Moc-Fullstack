@@ -1,6 +1,10 @@
 "use client";
 
+import { QuantityPicker } from "@/components/catalog/QuantityPicker";
+import type { PaymentOptions } from "@/types";
+
 import Link from "next/link";
+import { LoginLink } from "@/features/auth/LoginLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, json, message, money } from "@/lib/api";
@@ -15,8 +19,9 @@ export function CartPage() {
   const router = useRouter();
   const userId = user?.id;
   const [paymentMethod, setPaymentMethod] = useState("COD");
-  const [zone, setZone] = useState<CheckoutShipping["deliveryZone"]>("OTHER");
+  const [zone, setZone] = useState<CheckoutShipping["deliveryZone"]>("HCM");
   const [voucher, setVoucher] = useState("");
+  const [promo, setPromo] = useState("");
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -25,7 +30,7 @@ export function CartPage() {
   const shippingForm = useRef<HTMLFormElement>(null);
   const [shippingStatus, setShippingStatus] = useState<{ userId: number; text: string; error?: boolean }>();
   const [available, setAvailable] = useState<{ ids: string; items: Availability[]; error?: string }>();
-  const [options, setOptions] = useState<{ userId?: number; sepay: boolean; vouchers: number[]; failed: boolean }>();
+  const [options, setOptions] = useState<{ userId?: number; sepay: boolean; codBlocked: boolean; vouchers: number[]; failed: boolean }>();
   const [quoteResult, setQuoteResult] = useState<{ input: string; quote?: Quote; error?: string }>();
   const ids = cart.map(line => line.productId).join(",");
   const availability = available?.ids === ids ? available : undefined;
@@ -35,7 +40,7 @@ export function CartPage() {
   const invalidLines = cart.some(line => (items.get(line.productId)?.stock ?? 0) < line.quantity);
   const voucherId = selectedOptions?.vouchers.includes(Number(voucher)) ? Number(voucher) : null;
   const quoteInput = cart.length && cart.length <= 50 && !invalidLines
-    ? JSON.stringify({ items: cart, paymentMethod, deliveryZone: zone, lateVoucherOrderId: voucherId })
+    ? JSON.stringify({ items: cart, paymentMethod, deliveryZone: zone, lateVoucherOrderId: voucherId, promoCode: promo.trim() || undefined })
     : "";
   const quoteInputKey = quoteInput && `${userId}:${revision}:${quoteInput}`;
   const currentQuote = quoteResult?.input === quoteInputKey ? quoteResult : undefined;
@@ -54,16 +59,19 @@ export function CartPage() {
   useEffect(() => {
     const request = new AbortController();
     Promise.allSettled([
-      api<{ sepayEnabled: boolean }>("/payment-options", { signal: request.signal }),
+      api<PaymentOptions>("/payment-options", { signal: request.signal }),
       userId ? api<number[]>("/orders/late-vouchers", { signal: request.signal }) : Promise.resolve<number[]>([]),
     ]).then(([payments, vouchers]) => {
       if (request.signal.aborted) return;
+      const codBlocked = payments.status === "fulfilled" && !!payments.value.codBlocked;
       if (payments.status === "fulfilled" && !payments.value.sepayEnabled) setPaymentMethod("COD");
+      else if (codBlocked) setPaymentMethod("SEPAY");
       if (vouchers.status === "fulfilled") {
         setVoucher(value => vouchers.value.includes(Number(value)) ? value : "");
       }
       setOptions({
         userId,
+        codBlocked,
         sepay: payments.status === "fulfilled" && payments.value.sepayEnabled,
         vouchers: vouchers.status === "fulfilled" ? vouchers.value : [],
         failed: payments.status === "rejected" || vouchers.status === "rejected",
@@ -171,10 +179,12 @@ export function CartPage() {
                 <div className="cartrow" key={line.productId}>
                   <h2>{name}</h2>
                   <p>{product ? money(product.price) : availability?.error ? "Chưa có giá" : availability ? "Không còn bán" : "Đang tải giá…"}</p>
-                  <button disabled={busy} onClick={() => setQty(line.productId, line.quantity - 1)} aria-label={`Giảm số lượng ${name}`}>−</button>{" "}
-                  {line.quantity}{" "}
-                  <button disabled={busy || line.quantity >= Math.min(99, product?.stock ?? 0)} onClick={() => setQty(line.productId, line.quantity + 1)} aria-label={`Tăng số lượng ${name}`}>+</button>{" "}
-                  <button disabled={busy} onClick={() => setQty(line.productId, 0)} aria-label={`Xóa ${name}`}>Xóa</button>
+                  <div className="cart-quantity">
+                    <QuantityPicker value={line.quantity} name={name} disabled={busy}
+                      max={Math.min(99, product?.stock ?? 0)} onChange={n => setQty(line.productId, n)} />
+                    <button type="button" className="remove-line" disabled={busy}
+                      onClick={() => setQty(line.productId, 0)} aria-label={`Xóa ${name}`}>Xóa</button>
+                  </div>
                   {product && product.stock < line.quantity && <p className="error">Chỉ còn {product.stock} sản phẩm.</p>}
                 </div>
               );
@@ -188,15 +198,15 @@ export function CartPage() {
                 {userId ? (
                   <div><button type="button" className="chip" disabled={busy} onClick={() => void savedShipping(false)}>Dùng thông tin đã lưu</button></div>
                 ) : (
-                  <p><Link href="/login?next=%2Fcart" className="textlink">Đăng nhập để lưu thông tin giao hàng</Link></p>
+                  <p><LoginLink className="textlink">Đăng nhập để lưu thông tin giao hàng</LoginLink></p>
                 )}
                 <label>Người nhận<input name="recipient" required maxLength={100} defaultValue={user?.name} autoComplete="name" readOnly={busy} /></label>
                 <label>Số điện thoại<input name="phone" type="tel" required minLength={9} maxLength={20} autoComplete="tel" readOnly={busy} /></label>
                 <label>Địa chỉ<textarea name="address" required minLength={10} maxLength={500} autoComplete="street-address" readOnly={busy} /></label>
                 <label>Khu vực giao
                   <select value={zone} onChange={event => setZone(event.target.value === "HCM" ? "HCM" : "OTHER")} disabled={busy}>
-                    <option value="OTHER">Ngoài TP. Hồ Chí Minh</option>
                     <option value="HCM">TP. Hồ Chí Minh</option>
+                    <option value="OTHER">Ngoài TP. Hồ Chí Minh</option>
                   </select>
                 </label>
                 {userId && <div><button type="button" className="chip" disabled={busy} onClick={() => void savedShipping(true)}>Lưu thông tin giao hàng</button></div>}
@@ -205,13 +215,22 @@ export function CartPage() {
                 )}
                 <label>Phương thức thanh toán
                   <select value={paymentMethod} onChange={event => setPaymentMethod(event.target.value)} disabled={busy}>
-                    <option value="COD">Tiền mặt khi nhận hàng (COD)</option>
+                    <option value="COD" disabled={selectedOptions?.codBlocked}>Tiền mặt khi nhận hàng (COD)</option>
                     {selectedOptions?.sepay && <option value="SEPAY">Chuyển khoản ngân hàng qua SePay</option>}
                   </select>
                 </label>
+                {selectedOptions?.codBlocked && <p role="status" className="error">
+                  COD tạm khóa do có từ 5 lỗi trong 30 ngày. {selectedOptions.sepay ? "Bạn có thể chuyển khoản qua SePay." : "Hiện chưa có phương thức thanh toán khả dụng."}
+                  {" "}<a className="textlink" href="/faults">Xem lỗi và khiếu nại</a>
+                </p>}
+                <label>Mã giảm giá
+                  <input value={promo} maxLength={32} disabled={busy || !!voucherId}
+                    onChange={event => setPromo(event.target.value.toUpperCase())} placeholder="Nhập mã để kiểm tra" />
+                  {promo && <button type="button" className="chip" disabled={busy} onClick={() => setPromo("")}>Bỏ mã</button>}
+                </label>
                 {selectedOptions?.vouchers.length ? (
                   <label>Voucher giao trễ
-                    <select value={voucher} onChange={event => setVoucher(event.target.value)} disabled={busy}>
+                    <select value={voucher} onChange={event => setVoucher(event.target.value)} disabled={busy || !!promo.trim()}>
                       <option value="">Chọn voucher</option>
                       {selectedOptions.vouchers.map(id => <option key={id} value={id}>Giảm 15.000 ₫ · Đơn #{id}</option>)}
                     </select>

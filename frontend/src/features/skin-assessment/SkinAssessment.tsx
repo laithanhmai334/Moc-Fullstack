@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useStore } from "@/providers/StoreProvider";
 import type { SkinPhotoPrediction } from "@/types";
 import {
   type Answers,
@@ -57,6 +58,8 @@ const photoNotes = {
 >;
 
 export function SkinAssessment() {
+  const { user } = useStore();
+  const [step, setStep] = useState<"questions" | "photo">("questions");
   const [answers, setAnswers] = useState<Answers>({});
   const [photo, setPhoto] = useState<PhotoDraft | null>(null);
   const [includePhoto, setIncludePhoto] = useState(false);
@@ -65,17 +68,32 @@ export function SkinAssessment() {
   const [result, setResult] = useState<Assessment | null>(null);
   const request = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const focusStep = useRef(false);
   const answered = Object.keys(answers).length;
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (result) heading.current?.focus();
   }, [result]);
+  useEffect(() => {
+    if (focusStep.current) {
+      stepHeading.current?.focus();
+      focusStep.current = false;
+    }
+  }, [step]);
 
   function choosePhoto(next: PhotoDraft | null) {
     setPhoto(next);
     setIncludePhoto(false);
     setResult(null);
+  }
+
+  function backToQuestions() {
+    choosePhoto(null);
+    setPhotoWorking(false);
+    focusStep.current = true;
+    setStep("questions");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -84,6 +102,16 @@ export function SkinAssessment() {
       return;
 
     const candidate = questionnaireType(answers);
+    if (step === "questions") {
+      if (candidate) {
+        focusStep.current = true;
+        setStep("photo");
+      } else {
+        setResult(assessSkin(null));
+      }
+      return;
+    }
+
     if (!candidate || !includePhoto || photo?.status !== "ready") {
       setResult(assessSkin(candidate));
       return;
@@ -129,22 +157,29 @@ export function SkinAssessment() {
         <div>
           <h1>Tìm hiểu làn da của bạn</h1>
           <p>
-            Trả lời bốn câu hỏi về da. Bạn có thể thêm ảnh khuôn mặt để bổ sung
-            cho kết quả.
+            Trả lời bốn câu hỏi về da trước, sau đó chọn có thêm ảnh khuôn mặt
+            hay không.
           </p>
         </div>
-        <Link className={styles.profileLink} href="/profile">
-          Mở hồ sơ da
-        </Link>
+        {user?.role !== "SHIPPER" && (
+          <Link className={styles.profileLink} href="/profile">
+            Mở hồ sơ da
+          </Link>
+        )}
       </div>
 
-      <form onSubmit={submit}>
-        <div className={styles.columns}>
+      <form className={styles.assessmentForm} onSubmit={submit}>
+        <p className={styles.stepLabel}>
+          Bước {step === "questions" ? "1" : "2"}/2
+        </p>
+        {step === "questions" ? (
           <section
             className={styles.panel}
             aria-labelledby="skin-questions-heading"
           >
-            <h2 id="skin-questions-heading">Bảng hỏi về da</h2>
+            <h2 id="skin-questions-heading" ref={stepHeading} tabIndex={-1}>
+              Bảng hỏi về da
+            </h2>
             <p>
               Nghĩ về những ngày sinh hoạt bình thường trong 2 tuần qua. Với hai
               câu về độ bóng nhờn, nhớ lại lúc da không đổ mồ hôi, không trang
@@ -152,7 +187,7 @@ export function SkinAssessment() {
             </p>
             <div className={styles.questions}>
               {questions.map((question) => (
-                <fieldset key={question.id} disabled={busy}>
+                <fieldset key={question.id}>
                   <legend>{question.text}</legend>
                   <div className={styles.options}>
                     {options.map((option) => (
@@ -179,8 +214,9 @@ export function SkinAssessment() {
               ))}
             </div>
           </section>
-
+        ) : (
           <SkinPhoto
+            headingRef={stepHeading}
             photo={photo}
             onPhoto={choosePhoto}
             onWorking={setPhotoWorking}
@@ -201,20 +237,38 @@ export function SkinAssessment() {
               </label>
             )}
           </SkinPhoto>
-        </div>
+        )}
 
         <div className={styles.submit}>
-          <p className={styles.small} role="status">
-            {busy
-              ? "Đang phân tích ảnh…"
-              : `Đã trả lời ${answered}/${questions.length} câu`}
-          </p>
+          {step === "questions" ? (
+            <p className={styles.small} role="status">
+              Đã trả lời {answered}/{questions.length} câu
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="chip"
+              onClick={backToQuestions}
+              disabled={busy}
+            >
+              Sửa câu trả lời
+            </button>
+          )}
+          {busy && (
+            <p className={styles.small} role="status">
+              Đang phân tích ảnh…
+            </p>
+          )}
           <button
             type="submit"
             className="primary"
             disabled={busy || photoWorking}
           >
-            Xem kết quả
+            {step === "questions"
+              ? "Tiếp tục"
+              : includePhoto
+                ? "Phân tích ảnh và xem kết quả"
+                : "Xem kết quả"}
           </button>
         </div>
       </form>

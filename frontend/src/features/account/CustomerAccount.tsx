@@ -86,7 +86,7 @@ export function CustomerAccount() {
         <p>Trang này dành cho tài khoản khách hàng.</p>
         <Link
           className="primary"
-          href={user.role === "ADMIN" ? "/admin" : "/shipper"}
+          href={user.role === "SHIPPER" ? "/shipper" : "/admin"}
         >
           Về trang quản lý
         </Link>
@@ -110,6 +110,7 @@ export function CustomerAccount() {
         <Link className="chip" href="/orders">
           Đơn hàng của tôi
         </Link>
+        <Link className="chip" href="/faults">Lỗi và khiếu nại</Link>
         <Link className="chip" href="/profile">
           Hồ sơ chăm sóc da
         </Link>

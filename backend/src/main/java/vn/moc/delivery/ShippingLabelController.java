@@ -53,8 +53,9 @@ public class ShippingLabelController {
     var reference = exchanges.shippingLabel(id, null);
     var items = new ArrayList<ShippingLabel.ParcelItem>();
     for (var line : reference.lines()) {
+      if (line.outgoingQuantity() == 0) continue;
       String name = line.replacementProductName() == null ? line.productName() : line.replacementProductName();
-      items.add(new ShippingLabel.ParcelItem(name, line.quantity()));
+      items.add(new ShippingLabel.ParcelItem(name, line.outgoingQuantity()));
       if (line.secondReplacementProductName() != null)
         items.add(new ShippingLabel.ParcelItem(line.secondReplacementProductName(), line.quantity()));
     }

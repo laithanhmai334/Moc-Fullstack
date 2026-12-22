@@ -1,0 +1,41 @@
+Trang chủ cửa hàng|Khối giới thiệu dẫn người mua vào danh mục. Các thẻ bên dưới giúp khách so sánh tên và giá trước khi mở một sản phẩm. Vị trí quảng cáo còn phụ thuộc thời gian hiệu lực của lịch do quản trị viên đặt.
+Danh mục và bộ lọc|Khách thu hẹp kết quả theo nhu cầu rồi xem số mặt hàng còn phù hợp. Khi đổi bộ lọc, cần đối chiếu lại cả danh sách và số trang để tránh bỏ sót sản phẩm.
+Chi tiết sản phẩm|Ảnh, giá và thao tác thêm vào giỏ được đặt gần nhau. Người mua có thể đọc mô tả và xem phản hồi trước khi quyết định số lượng. Giá cuối cùng được kiểm tra lại khi báo giá.
+Đăng nhập|Người dùng nhập thông tin tài khoản để mở phiên. Quyền truy cập các khu vực quản trị và giao hàng phụ thuộc kết quả xác thực của máy chủ.
+Tạo tài khoản khách hàng|Biểu mẫu tiếp nhận tên, email và mật khẩu. Sau khi đăng ký, cần đối chiếu tên trên tài khoản vừa tạo và kiểm tra lại phiên sau khi tải trang.
+Khôi phục mật khẩu|Màn hình thể hiện một bước trong quá trình khôi phục. Khi liên kết cũ không còn hiệu lực, người dùng cần yêu cầu liên kết mới. Việc mở trang chưa làm thay đổi mật khẩu.
+Bảng hỏi nhận biết loại da|Câu trả lời được thu thập theo từng biểu hiện quan sát được. Người dùng có thể hoàn thành phần hỏi đáp trước khi quyết định có sử dụng ảnh hay không.
+Kết quả tìm hiểu da|Kết quả và thẻ sản phẩm xuất hiện trong cùng hành trình tư vấn. Các thẻ này dùng nhãn da làm điều kiện tra cứu. Mục 2.5 phân tích sự khác biệt với gợi ý theo hồ sơ.
+Chính sách đổi trả|Khách tra cứu điều kiện và thời hạn trước khi lập yêu cầu. Khi xử lý một đơn cụ thể, cần đối chiếu ngày nhận trên từng dòng với quy định áp dụng cho dòng đó.
+Chính sách bảo mật|Trang công khai cung cấp thông tin để người dùng cân nhắc trước khi gửi dữ liệu. Việc đồng ý gửi ảnh còn phải được kiểm tra tại thời điểm thực hiện chức năng.
+Bước chụp ảnh tự nguyện|Khung định vị giúp người dùng căn chỉnh khuôn mặt. Trường hợp thiếu sáng hoặc nhiều khuôn mặt cần được xử lý trước khi gọi dịch vụ phân loại.
+Giỏ hàng của khách vãng lai|Khách nhập thông tin nhận hàng trong lần mua hiện tại. Khi đơn được tạo, quyền tra cứu được cấp riêng cho trình duyệt đặt đơn.
+Biên nhận của đơn khách|Mã đơn và tiến trình xử lý giúp người mua tìm lại giao dịch. Khách nên liên kết đơn trong trình duyệt đang có quyền truy cập để lưu vào lịch sử cá nhân.
+Tra cứu đơn chưa liên kết|Danh sách được giới hạn bởi quyền của trình duyệt. Mở một mã đơn trong trình duyệt khác có thể cho kết quả khác vì thiếu cookie của đơn.
+Tổng quan tài khoản|Người dùng kiểm tra danh tính đang đăng nhập và thông tin tài khoản trước khi thao tác trên dữ liệu cá nhân.
+Hồ sơ da và kết quả gợi ý|Biểu mẫu cho phép lưu các điều kiện của khách. Danh sách phía dưới cần được đối chiếu với loại da, giá và thành phần trên từng sản phẩm.
+Giỏ hàng với địa chỉ đã lưu|Thông tin giao hàng được điền từ tài khoản để khách xác nhận lại. Khi thay đổi vùng giao cần kiểm tra cả địa chỉ và khoảng hẹn dự kiến.
+Lịch sử mua hàng|Người mua tra cứu theo mã, thời gian hoặc mức tiền. Khi các đơn có cùng giá, mã đơn giúp duy trì thứ tự giữa hai lần tải trang.
+Theo dõi đơn đang giao|Thanh tiến trình cho người mua biết đơn đang ở chặng nào. Khi cần xử lý giao trễ, phải đối chiếu thêm mốc cam kết và lịch hẹn lại.
+Chi tiết đơn sau giao hàng|Khách kiểm tra dòng hàng, bằng chứng giao và thao tác hậu mãi. Khả năng đổi một mặt hàng phụ thuộc số lượng còn lại cùng thời điểm nhận.
+Đơn chờ thanh toán SePay|Người mua mở thông tin thanh toán theo đơn. Trước khi trả lại lần nữa cần kiểm tra trạng thái xác minh và phần tiền đã nhận.
+Trang quay về từ SePay|Đây là điểm chuyển từ dịch vụ thanh toán về cửa hàng. Việc xác nhận đã thu đủ dựa trên giao dịch được máy chủ đối chiếu.
+Danh sách sản phẩm quản trị|Nhân viên đối chiếu mã, giá và số lượng trước khi mở biểu mẫu sửa. Với sản phẩm đã từng bán, thay đổi trên danh mục chỉ nên áp dụng cho lần mua tiếp theo.
+Biểu mẫu tạo sản phẩm|Nhân viên khai báo thuộc tính nhận dạng, nội dung và hình ảnh. Trước khi xuất bản cần kiểm tra riêng tên thành phần và nhãn loại da vì chúng tham gia vào thuật toán.
+Danh sách đơn của cửa hàng|Người vận hành dùng bộ lọc để xác định đơn cần xử lý. Thông tin tóm tắt trên một dòng chưa thể hiện đầy đủ các lần thanh toán và bàn giao.
+Chi tiết đơn quản trị|Quản trị viên đối chiếu thông tin người nhận và các dòng hàng trước khi xử lý. Quyết định tiếp theo phụ thuộc phương thức thanh toán và tiến trình thực tế.
+Phân công người giao|Người điều phối tìm người có thể làm việc trong khoảng hẹn. Khi lưu, hệ thống kiểm tra lại điều kiện để xử lý thay đổi ca vừa phát sinh.
+Danh sách yêu cầu đổi|Hàng đợi tập hợp các yêu cầu theo tiến trình. Điều phối viên cần phân biệt nhiệm vụ lấy món cũ với nhiệm vụ giao món thay thế.
+Chi tiết yêu cầu đổi|Người duyệt đối chiếu món đã bán, món đề nghị thay và bằng chứng. Nếu đã thu hàng nhưng từ chối đổi, cần theo dõi cả việc trao trả cho khách.
+Phiếu nhập kho|Chọn nguồn hàng và đối chiếu từng dòng trước khi xác nhận. Một phiếu được ghi nhận làm thay đổi lượng tồn nên phải phân biệt với thao tác chỉ nhập thông tin danh mục.
+Quản lý danh mục và loại da|Hai danh sách phục vụ hai mục đích khác nhau. Danh mục xác định nhóm hàng, trong khi nhãn da là một điều kiện của hồ sơ gợi ý.
+Tra cứu khách hàng|Quản trị viên tìm tài khoản để hỗ trợ khi có yêu cầu. Các chỉ tiêu tổng hợp cần được đối chiếu với lịch sử của đúng chủ sở hữu.
+Kiểm duyệt đánh giá|Người quản trị đối chiếu nội dung, sản phẩm và quyết định hiển thị. Việc ẩn nội dung không thay đổi giao dịch mua đã tạo quyền đánh giá.
+Quảng cáo trên trang chủ|Người quản trị thiết lập mặt hàng và khoảng thời gian. Để kiểm tra lịch, cần quan sát trước mốc bắt đầu, trong thời gian chạy và ngay tại mốc kết thúc.
+Báo cáo cửa hàng|Các chỉ tiêu trên trang tổng hợp phụ thuộc bộ lọc ngày. Khi so với báo cáo tài chính theo tháng cần đối chiếu mốc thu tiền và mốc giao.
+Bảng lương người giao|Hình ghi nhận giao diện quản lý lương ở phiên bản thử. Phần tính lương mở rộng cho cả nhân viên và người giao được trình bày tại mục 3.5.
+Nhập danh mục từ tệp|Khu vực nhập giúp kiểm tra dữ liệu trước khi xuất bản. Người thực hiện cần xác định dòng lỗi, sửa dữ liệu và đối chiếu SKU sau khi lưu.
+Danh sách công việc giao hàng|Người giao mở công việc theo chặng được phân. Các khoản thu hộ còn chờ xử lý cần được xem riêng với đơn chưa giao.
+Thao tác trên đơn giao|Người giao đọc địa chỉ và khoản phải thu trước khi chọn thao tác. Phương thức trả trước cần được nhận diện để tránh thu thêm của khách.
+Bàn giao tiền thu hộ|Người giao khai khoản đã nộp và theo dõi kết quả kiểm nhận. Nếu có chênh lệch, hai bên cần đối chiếu số đã nhận lũy kế.
+Bảng lương cá nhân|Người giao chọn tháng và đối chiếu số nhiệm vụ được ghi nhận. Trạng thái cửa hàng đã trả và thời điểm người nhận xác nhận là hai mốc độc lập.

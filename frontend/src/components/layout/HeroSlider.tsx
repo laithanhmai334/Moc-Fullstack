@@ -114,12 +114,6 @@ export function HeroSlider() {
             onClick={() => { setPaused(true); setStarted(true); setCurrent(index); }}
           />
         ))}
-        {!reduceMotion && (
-          <button type="button" className="hero-pause" onClick={() => setPaused(value => !value)}>
-            {paused ? "Tự chuyển ảnh" : "Tạm dừng"}
-          </button>
-        )}
-
       </div>
     </section>
   );

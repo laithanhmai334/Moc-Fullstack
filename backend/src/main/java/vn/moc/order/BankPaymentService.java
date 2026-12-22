@@ -24,16 +24,16 @@ public class BankPaymentService {
   @org.springframework.beans.factory.annotation.Autowired(required=false)
   private SepayVaStore vaStore;
   private boolean vaEnabled(){return vaConfig!=null&&vaConfig.enabled;}
-  public record Options(boolean bankTransferEnabled, boolean sepayEnabled) {}
-  public Options options() {
-    return new Options(false, vaEnabled() || sepay.enabled());
+  public record Options(boolean bankTransferEnabled, boolean sepayEnabled, boolean codBlocked) {}
+  public Options options(Long user) {
+    return new Options(false, vaEnabled() || sepay.enabled(), FaultPolicy.blocked(db, user));
   }
   public void validateMethod(String method) {
     if (method!=null && !Set.of("COD","SEPAY").contains(method))
       throw ApiException.bad("Phương thức thanh toán không hợp lệ");
     if ("SEPAY".equals(method) && !vaEnabled() && !sepay.enabled())
       throw ApiException.bad("SePay Sandbox chưa được cấu hình");
-    if ("BANK_TRANSFER".equals(method) && !options().bankTransferEnabled())
+    if ("BANK_TRANSFER".equals(method) && !options(null).bankTransferEnabled())
       throw ApiException.bad("Cửa hàng chưa cấu hình tài khoản chuyển khoản");
   }
   // Called inside OrderService.place transaction; old clients default to COD.

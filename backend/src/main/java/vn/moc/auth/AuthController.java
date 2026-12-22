@@ -1,5 +1,6 @@
 package vn.moc.auth;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,23 +39,23 @@ public class AuthController {
       @Pattern(regexp = "[0-9]{6}") String otp) {}
 
   @GetMapping("/csrf")
-  Map<String, String> csrf(CsrfToken token) {
+  Map<String, String> csrf(@Parameter(hidden = true) CsrfToken token) {
     return Map.of("token", token.getToken());
   }
 
   @PostMapping("/register")
   ResponseEntity<CurrentUser> register(@Valid @RequestBody Register req, HttpServletRequest request) {
     limiter.register(request);
-    return authenticated(service.register(req.email(), req.password(), req.name()), 201, false);
+    return authenticated(service.register(req.email(), req.password(), req.name()), 201, false, null);
   }
 
   @PostMapping("/login")
   ResponseEntity<CurrentUser> login(@Valid @RequestBody Login req, HttpServletRequest request) {
     limiter.login(request, req.email());
-    var user = service.login(req.email(), req.password());
-    boolean verified = mfa.verify(user, req.otp());
+    var account = service.login(req.email(), req.password());
+    boolean verified = mfa.verify(account.user(), req.otp());
     limiter.successfulLogin(req.email());
-    return authenticated(user, 200, verified);
+    return authenticated(account.user(), 200, verified, account.hash());
   }
 
   @GetMapping("/me")
@@ -68,9 +69,9 @@ public class AuthController {
     return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie("", 0)).build();
   }
 
-  private ResponseEntity<CurrentUser> authenticated(CurrentUser user, int status, boolean verified) {
+  private ResponseEntity<CurrentUser> authenticated(CurrentUser user, int status, boolean verified, String verifiedHash) {
     return ResponseEntity.status(status)
-        .header(HttpHeaders.SET_COOKIE, cookie(service.issue(user, verified), AuthJwt.LIFETIME.toSeconds()))
+        .header(HttpHeaders.SET_COOKIE, cookie(service.issue(user, verified, verifiedHash), AuthJwt.LIFETIME.toSeconds()))
         .body(user);
   }
 

@@ -42,11 +42,15 @@
   white-space: nowrap;
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
+.assessmentForm,
+.result {
+  max-width: 44rem;
+}
+
+.stepLabel {
+  margin: 0 0 0.5rem;
+  color: #505e51;
+  font-size: 0.875rem;
 }
 
 .panel {
@@ -126,7 +130,7 @@
 
 .option input:focus-visible + span,
 .page :is(button, a, summary):focus-visible,
-.result h2:focus-visible {
+.page h2[tabindex]:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
@@ -137,6 +141,7 @@
   place-items: center;
   overflow: hidden;
   aspect-ratio: 4 / 3;
+  max-width: 28rem;
   margin-top: 1.1rem;
   background: #e8ece3;
   border-radius: 0.45rem;
@@ -343,10 +348,6 @@
   .page {
     width: min(100% - 2rem, 40rem);
     padding-top: 2rem;
-  }
-
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .intro {

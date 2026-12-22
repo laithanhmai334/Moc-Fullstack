@@ -28,7 +28,7 @@ export const storefrontSocials = [
   },
   {
     label: "Zalo",
-    href: publicUrl(process.env.NEXT_PUBLIC_MOC_ZALO_URL, [
+    href: publicUrl(process.env.NEXT_PUBLIC_MOC_ZALO_URL || "https://zalo.me/0908522325", [
       "zalo.me",
       "www.zalo.me",
       "oa.zalo.me",
@@ -43,6 +43,8 @@ export const storefrontSocials = [
     ])?.href,
   },
 ];
+
+export const zaloSupport = storefrontSocials.find(channel => channel.label === "Zalo")?.href;
 
 const phoneLabel = process.env.NEXT_PUBLIC_MOC_PHONE?.trim() ?? "";
 const phoneNumber = phoneLabel.replace(/[ .()-]/g, "");

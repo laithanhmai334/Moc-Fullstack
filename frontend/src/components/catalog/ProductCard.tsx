@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { money } from "@/lib/api";
 import { useStore } from "@/providers/StoreProvider";
 import type { CatalogCard } from "@/types";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { ProductDescription } from "@/components/catalog/ProductDescription";
 import { ProductRating } from "./ProductRating";
+import { CatalogPrice } from "./CatalogPrice";
 export function ProductCard({
   product: p,
   catalogHref,
@@ -45,7 +45,7 @@ export function ProductCard({
         format={p.descriptionFormat}
         summary
       />
-      <span className="price">{money(p.price)}</span>
+      <span className="price"><CatalogPrice {...p} /></span>
       <small className="stock">{p.stock ? "Còn hàng" : "Hết hàng"}</small>
     </article>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import workspace from "@/components/layout/workspace.module.css";
 import { AdminNavigation } from "./AdminNavigation";
 import type { AdminSection } from "./admin-navigation";
 import styles from "./admin-workspace.module.css";
@@ -13,9 +14,9 @@ export function AdminWorkspace({
   children: ReactNode;
 }) {
   return (
-    <div className={styles.workspace}>
+    <div className={workspace.workspace}>
       <AdminNavigation section={section} detail={detail} />
-      <main className={`dashboard ${styles.content}`}>{children}</main>
+      <main className={`dashboard ${workspace.content} ${styles.content}`}>{children}</main>
     </div>
   );
 }

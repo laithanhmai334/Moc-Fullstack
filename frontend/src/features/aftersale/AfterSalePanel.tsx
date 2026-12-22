@@ -45,7 +45,7 @@ export function AfterSalePanel({ orderId }: { orderId: number }) {
   const pending = products.filter(item => !data?.reviews.some(review => review.product_id === item.productId));
   const selectedProduct = pending.find(item => String(item.productId) === product);
   return (
-    <section className="after-sale" aria-label="Đổi trả hàng và đánh giá">
+    <section id="order-after-sale" className="after-sale" aria-label="Đổi trả hàng và đánh giá">
       {error && <p className="error" role="alert">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Tải lại</button></p>}
       {!data && !error && <p role="status">Đang tải thông tin đổi trả và đánh giá…</p>}
       {data?.order.status === "DELIVERED" && (
@@ -66,9 +66,14 @@ export function AfterSalePanel({ orderId }: { orderId: number }) {
               <label>Số sao<select value={rating} onChange={event => setRating(event.target.value)} disabled={busy}>
                 {[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} sao</option>)}
               </select></label>
-              <label>Đánh giá<textarea value={content} onChange={event => setContent(event.target.value)} maxLength={2000} required disabled={busy} /></label>
+              <label>Đánh giá<textarea value={content} onChange={event => setContent(event.target.value)} maxLength={2000} required disabled={busy} aria-describedby="review-moderation-note" /></label>
+              <p id="review-moderation-note" className="muted">
+                Nội dung có thể được kiểm tra bằng Google Gemini trước khi công khai.
+                Đánh giá công khai có thể hiển thị phần tên cuối trong tên tài khoản.
+                Tránh ghi thông tin cá nhân.
+              </p>
               <div className="after-sale-actions">
-                <button disabled={busy || !content.trim()}>Gửi đánh giá</button>
+                <button disabled={busy || !content.trim()}>{busy ? "Đang gửi…" : "Gửi đánh giá"}</button>
                 <button type="button" disabled={busy} onClick={() => setProduct("")}>Đóng</button>
               </div>
             </form>
@@ -77,6 +82,7 @@ export function AfterSalePanel({ orderId }: { orderId: number }) {
             Đã đánh giá {products.find(item => item.productId === review.product_id)?.productName
               ?? data.order.items.find(item => item.productId === review.product_id)?.productName
               ?? `sản phẩm #${review.product_id}`} · {review.rating}/5 sao · {review.content}
+            {review.visible === false && <small> · Chưa công khai</small>}
           </p>)}
         </>
       )}

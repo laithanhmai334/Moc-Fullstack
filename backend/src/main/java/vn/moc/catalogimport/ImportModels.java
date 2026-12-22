@@ -5,6 +5,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public final class ImportModels {
+  static final String CSV_SOURCE = "admin:csv";
+
   private ImportModels() {}
 
   public record PreviewRow(

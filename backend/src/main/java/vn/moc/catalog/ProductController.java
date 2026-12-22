@@ -66,6 +66,11 @@ public class ProductController {
     return repo.suppliers();
   }
 
+  @GetMapping("/api/admin/products/sku-suggestion")
+  Map<String, String> suggestSku(@RequestParam long categoryId) {
+    return Map.of("sku", repo.suggestSku(categoryId));
+  }
+
   @PostMapping("/api/admin/products")
   @ResponseStatus(HttpStatus.CREATED)
   @Transactional
@@ -76,10 +81,11 @@ public class ProductController {
 
   @PutMapping("/api/admin/products/{id}")
   @Transactional
-  public Product update(@PathVariable long id, @Valid @RequestBody ProductInput p) {
+  public Product update(@PathVariable long id, @Valid @RequestBody ProductInput p,
+      @org.springframework.security.core.annotation.AuthenticationPrincipal vn.moc.auth.CurrentUser user) {
     var activeSkins = options.lockActiveSkins();
     options.validateProduct(p.skins(), activeSkins, repo.get(id), p.categoryId());
-    return repo.update(id, p);
+    return repo.updateWithHistory(id, p, user.id());
   }
 
   @GetMapping("/api/health")

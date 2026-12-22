@@ -2,6 +2,7 @@ import { OrderList } from "@/features/orders/OrderList";
 import { AdminExchanges } from "@/features/aftersale/AdminExchanges";
 import { AdminProducts } from "./AdminProducts";
 import { StockReceipts } from "./StockReceipts";
+import { Operations } from "./Operations";
 import { CatalogSettings } from "./CatalogSettings";
 import { AdminCustomers, AdminReviews } from "./AdminManagement";
 import { AdminReportPanel } from "./AdminReportPanel";
@@ -11,9 +12,13 @@ import type { AdminTab } from "./admin-navigation";
 export function AdminPanel({
   tab,
   create,
+  productId,
+  reviewOrderId,
 }: {
   tab: AdminTab;
   create: boolean;
+  productId?: string;
+  reviewOrderId?: string;
 }) {
   return (
     <>
@@ -25,10 +30,11 @@ export function AdminPanel({
       )}
       {tab === "orders" && <OrderList admin />}
       {tab === "advertisements" && <AdminAdvertisements />}
-      {tab === "stock" && <StockReceipts />}
+      {tab === "stock" && <StockReceipts key={productId} productId={productId} />}
+      {(tab === "purchases" || tab === "inventory" || tab === "finance" || tab === "promotions") && <Operations key={tab} tab={tab} />}
       {tab === "exchanges" && <AdminExchanges />}
       {tab === "customers" && <AdminCustomers />}
-      {tab === "reviews" && <AdminReviews />}
+      {tab === "reviews" && <AdminReviews key={reviewOrderId} orderId={reviewOrderId} />}
       {tab === "reports" && <AdminReportPanel />}
       {tab === "options" && <CatalogSettings />}
     </>

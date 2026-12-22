@@ -8,6 +8,14 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class ExceptionHandlerAdvice {
+  @ExceptionHandler({org.springframework.dao.TransientDataAccessException.class,
+      org.springframework.dao.DataAccessResourceFailureException.class,
+      org.springframework.transaction.CannotCreateTransactionException.class})
+  ResponseEntity<?> unavailable() {
+    return ResponseEntity.status(503).header("Retry-After", "5")
+        .body(Map.of("message", "Hệ thống tạm gián đoạn. Vui lòng kiểm tra trạng thái trước khi thử lại."));
+  }
+
   @ExceptionHandler(ApiException.class)
   ResponseEntity<?> domain(ApiException e) {
     var response = ResponseEntity.status(e.status);

@@ -1,0 +1,139 @@
+.filter {
+  container-type: inline-size;
+  min-width: 0;
+  margin-block: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface, #fff);
+}
+
+.filter summary {
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.count {
+  font-weight: 400;
+}
+
+.form {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0 0.9rem 0.9rem;
+}
+
+.form label {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.form input,
+.form select {
+  min-width: 0;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: #fff;
+}
+
+.condition,
+.sortRule {
+  display: grid;
+  grid-template-columns: 1.5rem repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.condition[data-range] {
+  grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(17rem, 2fr) auto;
+}
+
+.dateRange {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.sortRule {
+  grid-template-columns: 1.5rem minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+
+.sortActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.index {
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.add {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.result {
+  margin-block: 0.5rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container (max-width: 520px) {
+  .condition,
+  .sortRule {
+    grid-template-columns: 1.5rem repeat(2, minmax(0, 1fr));
+    padding-block: 0.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .condition > label:nth-last-child(2) {
+    grid-column: 2;
+  }
+
+  .condition > button {
+    justify-self: end;
+  }
+
+  .sortActions {
+    grid-column: 2 / -1;
+  }
+}
+
+@container (max-width: 660px) {
+  .condition[data-range] {
+    grid-template-columns: 1.5rem repeat(2, minmax(0, 1fr));
+  }
+
+  .dateRange {
+    grid-column: 2 / -1;
+  }
+
+  .condition[data-range] > button {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+@container (max-width: 350px) {
+  .dateRange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

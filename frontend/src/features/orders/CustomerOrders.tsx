@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LoginLink } from "@/features/auth/LoginLink";
 import { useStore } from "@/providers/StoreProvider";
 import { OrderDetail } from "./OrderDetail";
 import { OrderList } from "./OrderList";
@@ -27,7 +27,7 @@ export function CustomerOrders() {
         </p>
       )}
       <OrderList guest />
-      {sessionUnavailable && <p><Link className="textlink" href="/login?next=%2Forders">Đăng nhập để xem lịch sử mua hàng</Link></p>}
+      {sessionUnavailable && <p><LoginLink className="textlink">Đăng nhập để xem lịch sử mua hàng</LoginLink></p>}
     </>
   );
 }

@@ -92,6 +92,7 @@ public class DraftPublishService {
     var description=descriptions.normalize(p.path("description").asText(),p.path("description_format").asText("plain"));
     long listPrice=p.path("list_price_vnd").asLong(p.path("price_vnd").asLong());
     long costPrice=p.path("cost_price_vnd").asLong(ProductPricing.defaultCost(listPrice));
+    String imageUrl = p.path("image_url").asText("");
     long product;
     try {
       product=Objects.requireNonNull(db.queryForObject(
@@ -99,7 +100,7 @@ public class DraftPublishService {
           +"VALUES(?,?,?,?,?,?,?,0,?,?,?,?,?,?,?) RETURNING id",Long.class,
           p.path("sku").asText(),p.path("name").asText(),categories.get(0),description.text(),
           listPrice,costPrice,p.path("discount_percent").asInt(0),p.path("skins").asText(),
-          p.path("needs_text").asText(),p.path("ingredients").asText(),p.path("bottle").asText(),active,p.path("image_url").asText(),description.format()));
+          p.path("needs_text").asText(),p.path("ingredients").asText(),p.path("bottle").asText(),active,imageUrl.isBlank() ? null : imageUrl,description.format()));
     } catch(DuplicateKeyException ex) {
       throw new ApiException(HttpStatus.CONFLICT,"SKU đã tồn tại. Chưa chuyển bản nháp thành sản phẩm.");
     }
