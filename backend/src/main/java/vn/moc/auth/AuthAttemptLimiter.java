@@ -35,7 +35,7 @@ public class AuthAttemptLimiter {
 
   void register(HttpServletRequest request) {
     consume("register:" + AuthService.hash(clientIp(request)), registerLimit);
-  }
+  } 
 
   void passwordReset(HttpServletRequest request) {
     consume("password-reset:" + AuthService.hash(clientIp(request)), 20);

@@ -36,10 +36,13 @@ public class AuthService {
     var a = repo.byEmail(email.trim().toLowerCase(Locale.ROOT));
     boolean valid = password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72
         && passwords.matches(password, a.map(AuthRepository.Account::hash).orElse(dummyHash));
-    if (!valid || a.isEmpty() || !a.get().enabled())
+    if (!valid || a.isEmpty())
       throw new ApiException(
           org.springframework.http.HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
-    return a.orElseThrow();
+    var account = a.orElseThrow();
+    if (!account.enabled())
+      throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa");
+    return account;
   }
 
   public String issue(CurrentUser user, boolean mfaVerified, String verifiedHash) {

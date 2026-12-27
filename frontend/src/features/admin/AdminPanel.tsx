@@ -31,7 +31,7 @@ export function AdminPanel({
       {tab === "orders" && <OrderList admin />}
       {tab === "advertisements" && <AdminAdvertisements />}
       {tab === "stock" && <StockReceipts key={productId} productId={productId} />}
-      {(tab === "purchases" || tab === "inventory" || tab === "finance" || tab === "promotions") && <Operations key={tab} tab={tab} />}
+      {(tab === "purchases" || tab === "inventory" || tab === "finance" || tab === "promotions") && <Operations key={tab + (productId ?? "")} tab={tab} productId={productId} />}
       {tab === "exchanges" && <AdminExchanges />}
       {tab === "customers" && <AdminCustomers />}
       {tab === "reviews" && <AdminReviews key={reviewOrderId} orderId={reviewOrderId} />}

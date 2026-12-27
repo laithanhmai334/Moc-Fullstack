@@ -33,8 +33,8 @@ const productFields: FilterField<Product>[] = [
 const blank: Partial<Product> = { listPrice: 100000, active: true };
 type Method = "list" | "manual" | "csv";
 
-function stockHref(id?: number) {
-  return id ? `/admin?tab=stock&productId=${id}` : "/admin?tab=stock";
+function purchaseHref(id?: number) {
+  return id ? `/admin?tab=purchases&productId=${id}` : "/admin?tab=purchases";
 }
 
 type PurchaseCreation = {
@@ -129,7 +129,7 @@ export function AdminProducts({ create, purchase }: { create?: boolean; purchase
       setProducts(rows => rows?.some(p => p.id === saved.id)
         ? rows.map(p => p.id === saved.id ? saved : p) : [...(rows ?? []), saved]);
       setEditing(saved);
-      setNotice(editing.id ? "Đã lưu sản phẩm." : "Đã tạo sản phẩm. Có thể lập phiếu nhập để bổ sung tồn kho.");
+      setNotice(editing.id ? "Đã lưu sản phẩm." : "Đã tạo sản phẩm. Có thể lập đơn mua cho sản phẩm này.");
       setMethod("list");
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
@@ -207,7 +207,7 @@ export function AdminProducts({ create, purchase }: { create?: boolean; purchase
           <label className="check">
             <input type="checkbox" name="active" defaultChecked={editing.active} disabled={locked} /> Hiển thị bán
           </label>
-          <p className="dashboard-span">{editing.id ? "Tồn hiện tại: " + editing.stock : "Sản phẩm mới có tồn kho bằng 0."} {!purchase && <Link className="textlink" href={stockHref(editing.id)}>Phiếu nhập kho</Link>}</p>
+          <p className="dashboard-span">{editing.id ? "Tồn hiện tại: " + editing.stock : "Sản phẩm mới có tồn kho bằng 0."} {!purchase && !!editing.id && <Link className="textlink" href={purchaseHref(editing.id)}>Lập đơn mua</Link>}</p>
           <div className="dashboard-toolbar dashboard-span">
             <button className="primary" disabled={locked || !suppliers.length}>{busy ? "Đang lưu…" : purchase ? "Lưu và thêm vào đơn mua" : "Lưu sản phẩm"}</button>
             <button type="button" className="chip" disabled={locked} onClick={purchase?.onCancel ?? (() => show("list"))}>{purchase ? "Quay lại đơn mua" : "Đóng"}</button>
@@ -227,7 +227,7 @@ export function AdminProducts({ create, purchase }: { create?: boolean; purchase
         <button className={method === "csv" ? "chip active" : "chip"} disabled={locked}
           aria-pressed={method === "csv"} onClick={() => show(method === "csv" ? "list" : "csv")}>Nhập từ CSV</button>
       </div>
-      {notice && <p role="status">{notice} {notice.startsWith("Đã tạo") && <Link className="textlink" href={stockHref(editing.id)}>Lập phiếu nhập</Link>}</p>}
+      {notice && <p role="status">{notice} {notice.startsWith("Đã tạo") && <Link className="textlink" href={purchaseHref(editing.id)}>Lập đơn mua</Link>}</p>}
       {editor}
       {method === "csv" && <CatalogImportPanel onPublished={() => { void load(); }} />}
       <div className="dashboard-toolbar">
@@ -265,7 +265,7 @@ export function AdminProducts({ create, purchase }: { create?: boolean; purchase
               <td className="dashboard-number">{money(p.price)}</td><td className="dashboard-number">{p.stock}</td>
               <td>{p.active ? "Đang bán" : "Đã ẩn"}</td>
               <td><div className="dashboard-row-actions">
-                <Link className="chip" href={stockHref(p.id)}>Nhập kho</Link>
+                <Link className="chip" href={purchaseHref(p.id)}>Lập đơn mua</Link>
                 {p.active && (
                   <Link className="chip" href={{ pathname: `/products/${p.id}`, query: { from: "/admin" } }}>
                     Xem

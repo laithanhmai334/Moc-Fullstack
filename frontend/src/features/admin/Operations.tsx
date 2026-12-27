@@ -40,7 +40,7 @@ const date = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
 const fields = (e: FormEvent<HTMLFormElement>) =>
   Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
 
-export function Operations({ tab }: { tab: Tab }) {
+export function Operations({ tab, productId }: { tab: Tab; productId?: string }) {
   const { user } = useStore();
   const [month, setMonth] = useState(localDate().slice(0, 7));
   const [data, setData] = useState<Data>();
@@ -165,6 +165,7 @@ export function Operations({ tab }: { tab: Tab }) {
         )}
         {data && tab === "purchases" && (
           <Purchases
+            initialProduct={products.find((product) => String(product.id) === productId)}
             data={data as PurchaseRegister}
             products={products}
             addProduct={(product) => setProducts((rows) => [product, ...rows])}
@@ -503,17 +504,19 @@ const lotFields = (f: Record<string, string>, id: number) => ({
 });
 
 function Purchases({
+  initialProduct,
   data,
   products,
   addProduct,
   submit,
 }: {
+  initialProduct?: Product;
   data: PurchaseRegister;
   products: Product[];
   addProduct: (product: Product) => void;
   submit: Submit;
 }) {
-  const [supplier, select] = useState("");
+  const [supplier, select] = useState(initialProduct?.supplier ? String(initialProduct.supplier.id) : "");
   const [edit, setEdit] = useState("");
   const [lineKeys, update] = useState([1]);
   const [active, setActive] = useState<number>();
@@ -529,8 +532,16 @@ function Purchases({
   );
   const selected = data.orders.find((o) => o.id === active);
   const lines = data.lines.filter((l) => l.purchaseId === active);
+  function openOrder(id: number, receive = false) {
+    setActive(id);
+    requestAnimationFrame(() => {
+      const section = document.getElementById(receive ? "purchase-receipt-form" : "purchase-detail");
+      section?.scrollIntoView({ block: "start" });
+      if (receive) section?.querySelector("input")?.focus({ preventScroll: true });
+    });
+  }
   const [filter, setFilter] = useState("");
-  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState<Record<string, string>>(initialProduct?.supplier ? { p1: String(initialProduct.id) } : {});
   function chooseProduct(id: string, row?: number) {
     const key = row ?? lineKeys.find((k) => !draft["p" + k]) ?? Math.max(...lineKeys) + 1;
     if (!lineKeys.includes(key)) update([...lineKeys, key]);
@@ -615,7 +626,7 @@ function Purchases({
           </button>
         </form>
       </details>
-      <details>
+      <details open={initialProduct ? true : undefined}>
         <summary>Lập đơn mua hàng</summary>
         {creating && currentSupplier && (
           <AdminProducts purchase={{
@@ -806,7 +817,7 @@ function Purchases({
       </div>
       {orders.length === 0 && <p>Không có đơn mua phù hợp.</p>}
       {selected && (
-        <section className={styles.detail}>
+        <section id="purchase-detail" className={styles.detail}>
           <div className="dashboard-toolbar">
             <h3>
               Đơn mua #{active} · {selected.supplier}
@@ -874,6 +885,7 @@ function Purchases({
                 <form
                   key={active}
                   className={styles.stack}
+                  id="purchase-receipt-form"
                   onSubmit={(e) => {
                     const f = fields(e);
                     e.preventDefault();
@@ -894,7 +906,7 @@ function Purchases({
                     </div>
                   ))}
                   <button className="primary">
-                    Xác nhận nhận đủ và nhập kho
+                    Xác nhận nhận đủ và tạo phiếu nhập
                   </button>
                 </form>
                 <form
@@ -915,6 +927,7 @@ function Purchases({
         title="Đơn mua"
         columns={[
           "Đơn mua",
+          "Sản phẩm · Số lượng",
           "Giá trị",
           "Hạn thanh toán",
           "Còn nợ",
@@ -926,16 +939,14 @@ function Purchases({
             <th>
               <button
                 className="textlink"
-                onClick={() => {
-                  setActive(o.id);
-                  document
-                    .querySelector("." + styles.root)
-                    ?.scrollIntoView({ block: "start" });
-                }}
+                onClick={() => openOrder(o.id)}
               >
                 #{o.id} · {o.supplier}
               </button>
             </th>
+            <td>{data.lines.filter((line) => line.purchaseId === o.id).map((line) => (
+              <div key={line.productId}>{line.name} × {line.quantity}</div>
+            ))}</td>
             <td>{money(o.total)}</td>
             <td>{date(o.dueDate)}</td>
             <td>{o.receiptId ? money(o.total - o.paid) : "—"}</td>
@@ -949,6 +960,9 @@ function Purchases({
                     : o.dueDate < localDate()
                       ? "Quá hạn"
                       : "Còn nợ"}
+              {!o.cancelled && !o.receiptId && (
+                <div><button type="button" className="chip" onClick={() => openOrder(o.id, true)}>Tạo phiếu nhập</button></div>
+              )}
             </td>
           </tr>
         ))}
