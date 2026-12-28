@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test as base } from "@playwright/test";
-import { approveShipper, MocApi, syntheticAccount, type Option, type Product } from "./api";
+import { approveShipper, MocApi, syntheticAccount, vietnamDate, type Option, type Product } from "./api";
 
 type Actor = { api: MocApi; id: number };
 type Catalog = {
@@ -138,6 +138,9 @@ export const test = base.extend<
         items: [product, replacement].map(({ id: productId }) => ({
           productId,
           quantity: 12,
+          code: "E2E-LOT",
+          made: vietnamDate(-30),
+          expiry: vietnamDate(365),
         })),
       },
     });

@@ -208,13 +208,14 @@ public class DeliveryService {
     availability.require(shipperId,availability.orderWindow(id));
     payable(id);
     var rows = db.queryForList("SELECT * FROM order_delivery WHERE order_id=?", id);
-    boolean afterAccident = false;
+    boolean afterAccident = false, held = false;
     if (!rows.isEmpty()) {
       var previous = rows.get(0);
       boolean retry = "WITH_SHIPPER".equals(previous.get("custody"))
           && ((Number)previous.get("shipper_id")).longValue()==shipperId
           && Set.of("CUSTOMER_UNREACHABLE","CUSTOMER_REFUSED","CUSTOMER_RESCHEDULED")
               .contains(String.valueOf(previous.get("failure_kind")));
+      held = retry;
       if (!retry && !"AT_WAREHOUSE".equals(previous.get("custody")))
         throw ApiException.bad("Cần xác nhận trả kho hoặc hoàn tất bàn giao trước khi đổi shipper");
       if (!Set.of("ASSIGNED", "FAILED").contains((String) previous.get("status"))) {
@@ -240,7 +241,7 @@ public class DeliveryService {
           id, shipperId, actor.id());
     }
     if (afterAccident) event(id, actor, "SHIPPER_REASSIGNED", "Mộc đã phân công shipper khác tiếp tục giao đơn");
-    else event(id, actor, "ASSIGNED", "Phân công shipper #" + shipperId);
+    else event(id, actor, "ASSIGNED", held ? "Giao lại với shipper đang giữ hàng" : "Phân công shipper #" + shipperId);
     return view(id);
   }
 
@@ -262,7 +263,8 @@ public class DeliveryService {
       codLimits.requireAvailable(actor.id());
     db.update("UPDATE shop_order SET status='SHIPPING' WHERE id=?", id);
     db.update("UPDATE order_delivery SET custody='WITH_SHIPPER',status='OUT_FOR_DELIVERY',started_at=statement_timestamp() WHERE order_id=?", id);
-    event(id, actor, "OUT_FOR_DELIVERY", "Đã nhận hàng và bắt đầu giao");
+    event(id, actor, "OUT_FOR_DELIVERY", "WITH_SHIPPER".equals(delivery.get("custody"))
+        ? "Bắt đầu giao lại" : "Đã nhận hàng và bắt đầu giao");
     return view(id);
   }
 

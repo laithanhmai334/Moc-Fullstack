@@ -22,9 +22,17 @@ public class PurchaseController {
     this.receipts=receipts;
   }
 
-  record Partner(@NotBlank @Size(max=150) String name, @NotBlank @Size(max=200) String contact) {
+  // Eight digits covers 1900/1800 hotlines. Phone and email may be blank, but not both.
+  record Partner(@NotBlank @Size(max=150) String name,
+      @Pattern(regexp="|(?=(?:\\D*\\d){8,15}\\D*$)[+0-9 ().-]{8,20}",
+          message="Điện thoại cần 8 đến 15 chữ số") String phone,
+      @Email(regexp="|\\S+@\\S+\\.\\S+", message="Email không hợp lệ") @Size(max=254) String email,
+      @Size(max=300) String address, @Size(max=200) String contact) {
     Partner {
       name = clean(name);
+      phone = clean(phone);
+      email = clean(email);
+      address = clean(address);
       contact = clean(contact);
     }
   }
@@ -33,7 +41,9 @@ public class PurchaseController {
     return value == null ? "" : value.replaceAll("(?U)\\s+", " ").trim();
   }
 
-  private void checkName(Partner partner, long exceptId) {
+  private void check(Partner partner, long exceptId) {
+    if (partner.phone().isEmpty() && partner.email().isEmpty())
+      throw ApiException.bad("Nhập điện thoại hoặc email của nhà cung cấp");
     // Serialize directory edits, including concurrent inserts with different casing.
     db.execute("LOCK TABLE supplier IN SHARE ROW EXCLUSIVE MODE");
     if (db.queryForList("SELECT name FROM supplier WHERE id<>?", String.class, exceptId)
@@ -52,20 +62,20 @@ public class PurchaseController {
   }
   record Delivery(@NotEmpty @Size(max=50) List<@Valid @NotNull Batch> lots) {}
   record Payment(@Positive long amount, @NotBlank @Size(max=100) String reference) {}
-  record Summary(long id,String supplier,LocalDate dueDate,boolean cancelled,Long receiptId,long total,long paid) {}
+  record Summary(long id,long supplierId,String supplier,LocalDate dueDate,boolean cancelled,Long receiptId,long total,long paid) {}
   record Detail(long purchaseId,long productId,String name,int quantity,long unitCost) {}
   record Register(List<Summary> orders,List<Detail> lines,List<Map<String,Object>> partners,List<Map<String,Object>> payments) {}
 
   static final String SUMMARY = """
-      SELECT o.id,o.supplier_name,o.due_date,o.cancelled,o.receipt_id,
+      SELECT o.id,o.supplier_id,o.supplier_name,o.due_date,o.cancelled,o.receipt_id,
       (SELECT sum(quantity*unit_cost) FROM purchase_line WHERE purchase_id=o.id) AS total,
       coalesce((SELECT sum(amount) FROM supplier_payment WHERE purchase_id=o.id),0) AS paid
       FROM purchase_order o
       """;
 
   private List<Summary> summaries(String clause,Object... args) {
-    return db.query(SUMMARY+clause,(r,n)->new Summary(r.getLong(1),r.getString(2),r.getObject(3,LocalDate.class),
-        r.getBoolean(4),r.getObject(5,Long.class),r.getLong(6),r.getLong(7)),args);
+    return db.query(SUMMARY+clause,(r,n)->new Summary(r.getLong(1),r.getLong(2),r.getString(3),
+        r.getObject(4,LocalDate.class),r.getBoolean(5),r.getObject(6,Long.class),r.getLong(7),r.getLong(8)),args);
   }
 
   @GetMapping("/purchases")
@@ -73,7 +83,7 @@ public class PurchaseController {
     return new Register(summaries(" ORDER BY o.id DESC"),db.query("""
         SELECT purchase_id,product_id,name,quantity,unit_cost FROM purchase_line ORDER BY purchase_id,product_id
         """,(r,n)->new Detail(r.getLong(1),r.getLong(2),r.getString(3),r.getInt(4),r.getLong(5))),
-        db.queryForList("SELECT id,name,contact FROM supplier ORDER BY name"),
+        db.queryForList("SELECT id,name,phone,email,address,contact FROM supplier ORDER BY name"),
         db.queryForList("SELECT purchase_id AS purchase,reference,amount,paid_at AS recorded FROM supplier_payment ORDER BY paid_at DESC"));
   }
 
@@ -81,8 +91,9 @@ public class PurchaseController {
   @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
   @Transactional
   void add(@Valid @RequestBody Partner p) {
-    checkName(p, 0);
-    if(db.update("INSERT INTO supplier(name,contact) VALUES(?,?) ON CONFLICT DO NOTHING",p.name().trim(),p.contact().trim())==0)
+    check(p, 0);
+    if(db.update("INSERT INTO supplier(name,phone,email,address,contact) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
+        p.name(),p.phone(),p.email(),p.address(),p.contact())==0)
       throw ApiException.bad("Tên nhà cung cấp đã tồn tại");
   }
 
@@ -90,8 +101,9 @@ public class PurchaseController {
   @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
   @Transactional
   void edit(@PathVariable long id,@Valid @RequestBody Partner p) {
-    checkName(p, id);
-    if(db.update("UPDATE supplier SET name=?,contact=? WHERE id=?",p.name().trim(),p.contact().trim(),id)==0)
+    check(p, id);
+    if(db.update("UPDATE supplier SET name=?,phone=?,email=?,address=?,contact=? WHERE id=?",
+        p.name(),p.phone(),p.email(),p.address(),p.contact(),id)==0)
       throw ApiException.missing();
   }
 
@@ -146,18 +158,17 @@ public class PurchaseController {
     if(suppliers.isEmpty()) throw ApiException.bad("Đơn đã nhận hoặc đã hủy");
     var lines=purchaseLines(id);
     var lots=new HashMap<Long,Batch>();
-    for(Batch b:delivery.lots()) { b.validateDates(); lots.put(b.productId(),b); }
+    for(Batch b:delivery.lots()) lots.put(b.productId(),b);
     if(lines.size()!=delivery.lots().size() || lines.stream().anyMatch(l->!lots.containsKey(l.productId())))
       throw ApiException.bad("Mỗi dòng mua cần đúng một lô nhập");
-    var items=lines.stream().map(l->new StockReceiptController.Item(l.productId(),l.quantity())).toList();
-    long receipt=receipts.manual(new StockReceiptController.Manual(UUID.randomUUID(),suppliers.get(0),
-        "Đơn mua #"+id,items),user.id()).summary().id();
-    for(Line l:lines) {
+    var costs=new HashMap<Long,Long>();
+    var items=lines.stream().map(l->{
       Batch b=lots.get(l.productId());
-      db.update("""
-          INSERT INTO stock_lot(product_id,receipt_id,code,made,expiry,quantity,unit_cost) VALUES(?,?,?,?,?,?,?)
-          """,l.productId(),receipt,b.code().trim(),b.made(),b.expiry(),l.quantity(),l.unitCost());
-    }
+      costs.put(l.productId(),l.unitCost());
+      return new StockReceiptController.Item(l.productId(),l.quantity(),b.code(),b.made(),b.expiry());
+    }).toList();
+    long receipt=receipts.manual(new StockReceiptController.Manual(UUID.randomUUID(),suppliers.get(0),
+        "Đơn mua #"+id,items),user.id(),costs).summary().id();
     db.update("UPDATE purchase_order SET receipt_id=? WHERE id=?",receipt,id);
   }
 

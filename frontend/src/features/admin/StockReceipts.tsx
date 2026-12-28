@@ -7,7 +7,7 @@ import { DashboardPager, DashboardTable } from "@/components/layout/DashboardTab
 import { api, json, message } from "@/lib/api";
 import type { Product, StockReceipt, StockReceiptSummary, Supplier } from "@/types";
 
-type Line = { key: number; productId: string; quantity: string };
+type Line = { key: number; productId: string; quantity: string; code: string; made: string; expiry: string };
 import { offsetFilterPages, useLocalTableFilter, usePagedTableFilter } from "./TableFilter";
 import type { FilterField } from "./table-filter";
 
@@ -28,8 +28,13 @@ const itemFields: FilterField<StockReceipt["items"][number]>[] = [
   ["SKU", "text", row => row.sku],
   ["Sản phẩm", "text", row => row.productName],
   ["Số lượng", "number", row => row.quantity],
+  ["Mã lô", "text", row => row.code],
+  ["Ngày sản xuất", "date", row => row.made],
+  ["Hạn sử dụng", "date", row => row.expiry],
 ];
-const newLine = (key: number): Line => ({ key, productId: "", quantity: "1" });
+const newLine = (key: number): Line => ({ key, productId: "", quantity: "1", code: "", made: "", expiry: "" });
+const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).format(Date.now());
+const day = (value?: string | null) => value ? value.split("-").reverse().join("/") : "—";
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 
 export function StockReceipts({ productId }: { productId?: string }) {
@@ -100,7 +105,7 @@ export function StockReceipts({ productId }: { productId?: string }) {
       const input = {
         supplierId: Number(supplierId),
         note,
-        items: lines.map(line => ({ productId: Number(line.productId), quantity: Number(line.quantity) })),
+        items: lines.map(line => ({ productId: Number(line.productId), quantity: Number(line.quantity), code: line.code.trim(), made: line.made, expiry: line.expiry })),
       };
       const body = JSON.stringify(input);
       if (submitKey.current?.body !== body) submitKey.current = { body, id: crypto.randomUUID() };
@@ -128,7 +133,7 @@ export function StockReceipts({ productId }: { productId?: string }) {
   return (
     <section className="dashboard-section">
       <h2>Phiếu nhập kho</h2>
-      <p>Mỗi phiếu nhập gồm các sản phẩm của một nhà cung cấp. <Link className="textlink" href="/admin?create=1">Thêm sản phẩm mới</Link></p>
+      <p>Mỗi phiếu nhập gồm các sản phẩm của một nhà cung cấp, mỗi sản phẩm thuộc một lô. Nếu cùng sản phẩm có nhiều lô, lập phiếu riêng cho từng lô. <Link className="textlink" href="/admin?create=1">Thêm sản phẩm mới</Link></p>
       {error && <p className="error" role="alert">{error} <button className="chip" onClick={() => {
         setError(""); setRevision(value => value + 1);
       }}>Tải lại danh sách</button></p>}
@@ -153,6 +158,14 @@ export function StockReceipts({ productId }: { productId?: string }) {
                   onChange={productId => editLine(line.key, { productId })} />
                 <label>Số lượng<input type="number" min={1} max={1000000} required value={line.quantity} disabled={busy}
                   onChange={event => editLine(line.key, { quantity: event.target.value })} /></label>
+                <div className="dashboard-stock-lot">
+                  <label>Mã lô<input maxLength={80} required value={line.code} disabled={busy}
+                    onChange={event => editLine(line.key, { code: event.target.value })} /></label>
+                  <label>Ngày sản xuất<input type="date" max={today()} required value={line.made} disabled={busy}
+                    onChange={event => editLine(line.key, { made: event.target.value })} /></label>
+                  <label>Hạn sử dụng<input type="date" min={today()} required value={line.expiry} disabled={busy}
+                    onChange={event => editLine(line.key, { expiry: event.target.value })} /></label>
+                </div>
                 <button type="button" className="chip" aria-label={"Bỏ sản phẩm " + (index + 1)} disabled={busy || lines.length === 1}
                   onClick={() => setLines(current => current.filter(item => item.key !== line.key))}>Bỏ dòng</button>
               </div>
@@ -175,9 +188,10 @@ export function StockReceipts({ productId }: { productId?: string }) {
           {receipt.summary.supplierName && <p>Nhà cung cấp {receipt.summary.supplierName}</p>}
           {receipt.summary.note && <p>{receipt.summary.note}</p>}
           {items.control}
-          <DashboardTable label="Sản phẩm trong phiếu" columns={["SKU", "Sản phẩm", "Số lượng"]}>
+          <DashboardTable label="Sản phẩm trong phiếu" columns={["SKU", "Sản phẩm", "Số lượng", "Mã lô", "Ngày sản xuất", "Hạn sử dụng"]}>
             {items.rows?.map(item => (
-              <tr key={item.productId}><th scope="row">{item.sku}</th><td>{item.productName}</td><td className="dashboard-number">{item.quantity}</td></tr>
+              <tr key={item.productId}><th scope="row">{item.sku}</th><td>{item.productName}</td><td className="dashboard-number">{item.quantity}</td>
+                <td>{item.code ?? "—"}</td><td>{day(item.made)}</td><td>{day(item.expiry)}</td></tr>
             ))}
           </DashboardTable>
         </div>

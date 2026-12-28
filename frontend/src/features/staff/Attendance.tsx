@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardTable } from "@/components/layout/DashboardTable";
 import type { StaffProfile, StaffShift } from "@/types";
 import { vietnamToday, formatDeliveryDate } from "@/features/delivery/types";
-import { AddShift, type Submit } from "./StaffForms";
+import { AddExtraShift, AddShift, type Submit } from "./StaffForms";
 
 const time = (value?: string | null) => value ? new Date(value).toLocaleTimeString("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit",
@@ -33,6 +33,12 @@ export function Attendance({ profile, admin, submit }: { profile: StaffProfile; 
     return priority(a) - priority(b) || (priority(a) === 3 ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
   });
 
+  const submitShift: Submit = async (...args) => {
+    const success = await submit(...args);
+    if (success) setMonth("");
+    return success;
+  };
+
   function actions(s: StaffShift) {
     const path = "/shifts/" + s.id;
     if (admin) return s.leaveStatus === "PENDING" ? <div className="dashboard-row-actions">
@@ -59,11 +65,8 @@ export function Attendance({ profile, admin, submit }: { profile: StaffProfile; 
 
   return <section className="dashboard-section">
     <h2>Ca làm & chấm công</h2>
-    {!admin && <AddShift submit={async (...args) => {
-      const success = await submit(...args);
-      if (success) setMonth("");
-      return success;
-    }} />}
+    {!admin && <AddShift submit={submitShift} />}
+    {admin && profile.user.status === "APPROVED" && <AddExtraShift name={profile.user.name} submit={submitShift} />}
     <div className="dashboard-toolbar">
       <label>Tháng làm việc<input value={month} onChange={e => setMonth(e.target.value)} type="month" /></label>
       <button className="chip" onClick={() => setMonth("")}>Tất cả các tháng</button>
@@ -71,7 +74,7 @@ export function Attendance({ profile, admin, submit }: { profile: StaffProfile; 
     <p>Đã làm <strong>{duration(worked)}</strong> · Đi trễ <strong>{late} phút</strong> · Nghỉ phép <strong>{leave} ca</strong></p>
     <DashboardTable wide label="Lịch làm việc theo giờ Việt Nam" columns={["Ngày làm", "Khung giờ", "Vào / Ra", "Thời gian làm", "Nghỉ phép", "Thao tác"]}>
       {sorted.map(s => <tr key={s.id}>
-        <th scope="row">{formatDeliveryDate(s.date)}{s.note && <small>{s.note}</small>}</th>
+        <th scope="row">{formatDeliveryDate(s.date)}{s.addedBy && <small>Ca bổ sung · {s.addedBy} thêm</small>}{s.note && <small>{s.note}</small>}</th>
         <td>{s.starts.slice(0,5)} – {s.ends.slice(0,5)}</td>
         <td>{time(s.clockIn)} / {time(s.clockOut)}{s.lateMinutes > 0 && <small>Trễ {s.lateMinutes} phút</small>}</td>
         <td>{s.workedMinutes != null ? duration(s.workedMinutes) : "—"}</td>

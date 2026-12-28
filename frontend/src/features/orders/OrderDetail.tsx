@@ -148,7 +148,7 @@ export function OrderDetail({ id, placed = false, admin = false, guest = false }
           <OrderItems items={order.items} table={admin} />
           {!admin && <p><strong>Tổng tiền {money(order.total)}</strong></p>}
           {!guest && !admin && order.status !== "CANCELLED" && <DeliveryPromisePanel orderId={order.id} />}
-          {!guest && order.status !== "CANCELLED" && order.disputeStatus !== "PAYMENT" && <DeliveryPanel key={order.id}
+          {!guest && (order.status !== "CANCELLED" || (admin && order.stockReturnStatus)) && order.disputeStatus !== "PAYMENT" && <DeliveryPanel key={`${order.id}-${order.stockReturnStatus}`}
             orderId={order.id} orderStatus={order.status} admin={admin}
             canReconcileCod={canDecide}
             onCodChange={status => setOrder(current => current && { ...current, codHandoverStatus: status })} />}

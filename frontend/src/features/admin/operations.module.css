@@ -132,3 +132,7 @@
   padding: 0.7rem 0.25rem;
   border-bottom: 1px solid #d7e1d9;
 }
+.contact {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

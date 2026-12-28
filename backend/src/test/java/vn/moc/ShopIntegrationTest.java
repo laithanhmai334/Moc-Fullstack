@@ -39,7 +39,8 @@ import vn.moc.aftersale.ReviewModeration;
 @SpringBootTest(properties = {
     "spring.mail.host=localhost",
     "moc.password-reset.origin=https://moc.test",
-    "moc.password-reset.from=no-reply@moc.test"
+    "moc.password-reset.from=no-reply@moc.test",
+    "moc.review-moderation.initial-delay-ms=86400000"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @ActiveProfiles("test")
@@ -80,6 +81,7 @@ class ShopIntegrationTest {
   @Autowired vn.moc.delivery.ParcelController parcels;
   @Autowired vn.moc.delivery.ShipperPayrollService payroll;
   @MockitoBean ReviewModeration moderation;
+  @Autowired vn.moc.aftersale.ReviewModerationWorker reviewWorker;
   @MockitoBean org.springframework.mail.javamail.JavaMailSender mail;
   Cookie customer;
 
@@ -128,14 +130,29 @@ class ShopIntegrationTest {
     var lines=List.of(Map.of("productId",1,"quantity",5,"unitCost",10000));
     var purchase=Map.of("requestKey",UUID.randomUUID(),"supplierId",supplier,"dueDate",today.toString(),"lines",lines);
     postOperation(customer,"purchases",purchase,403);
-    postOperation(staff,"partners",Map.of("name","Test   Vendor","contact","Test"),204);
-    postOperation(staff,"partners",Map.of("name"," test vendor ","contact","Test"),400);
-    postOperation(staff,"partners",Map.of("name","Second","contact"," "),400);
+    postOperation(staff,"partners",Map.of("name","Test   Vendor","phone"," 1900 1234 "),204);
+    postOperation(staff,"partners",Map.of("name"," test vendor ","phone","0900000000"),400);
+    postOperation(staff,"partners",Map.of("name","Second","phone"," ","email","","contact","Note only"),400);
+    for(String phone:List.of("1234567","call me now","1234567890123456"))
+      postOperation(staff,"partners",Map.of("name","Second","phone",phone),400);
+    for(String email:List.of("not-an-email","vendor@localhost"))
+      postOperation(staff,"partners",Map.of("name","Second","email",email),400);
+    postOperation(staff,"partners",Map.of("name","Second","email","vendor@example.test"),204);
+    long vendor=db.queryForObject("SELECT id FROM supplier WHERE name='Second'",Long.class);
+    mvc.perform(put("/api/admin/partners/"+vendor).cookie(staff).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(Map.of("name","Second","phone","+84 (28) 3823-4567","email","vendor@example.test",
+            "address","Synthetic address","contact","Office hours")))).andExpect(status().isNoContent());
+    mvc.perform(get("/api/admin/purchases").cookie(staff)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.partners[?(@.name=='Test Vendor')].phone").value("1900 1234"))
+        .andExpect(jsonPath("$.partners[?(@.id=="+vendor+")].phone").value("+84 (28) 3823-4567"))
+        .andExpect(jsonPath("$.partners[?(@.id=="+vendor+")].address").value("Synthetic address"))
+        .andExpect(jsonPath("$.partners[?(@.id=="+vendor+")].contact").value("Office hours"));
     postOperation(staff,"purchases",Map.of("requestKey",UUID.randomUUID(),"supplierId",supplier,
         "dueDate",today.minusDays(1).toString(),"lines",lines),400);
     postOperation(staff,"purchases",purchase,204);
     postOperation(staff,"purchases",purchase,204);
     long id=db.queryForObject("SELECT id FROM purchase_order",Long.class);
+    mvc.perform(get("/api/admin/purchases").cookie(staff)).andExpect(jsonPath("$.orders[0].supplierId").value(supplier));
     String path="purchases/"+id;
     postOperation(staff,"purchases",Map.of("requestKey",purchase.get("requestKey"),"supplierId",supplier,
         "dueDate",today.toString(),"lines",List.of(Map.of("productId",1,"quantity",6,"unitCost",10000))),400);
@@ -229,6 +246,7 @@ class ShopIntegrationTest {
 
   @BeforeEach
   void setup() throws Exception {
+    when(moderation.screen(anyString())).thenReturn(ReviewModeration.Decision.PENDING);
     when(moderation.assess(anyString())).thenReturn(ReviewModeration.Decision.AUTO_APPROVED);
     db.update("TRUNCATE staff_activity, shop_order, stock_receipt CASCADE");
     db.update("DELETE FROM skin_profile");
@@ -347,6 +365,62 @@ class ShopIntegrationTest {
         .andExpect(status().isOk());
     mvc.perform(get("/api/orders/"+order+"/delivery").cookie(worker)).andExpect(status().isForbidden());
     mvc.perform(get(path+"/candidates").cookie(admin)).andExpect(jsonPath("$.shippers").isEmpty());
+  }
+
+  @Test
+  void adminAddsSupplementaryShiftsWithoutUsingUpWeeklyRegistration() throws Exception {
+    var admin = admin();
+    var worker = register("extra-shift@test.local");
+    db.update("UPDATE app_user SET role='SHIPPER' WHERE email='extra-shift@test.local'");
+    approveTestStaff();
+    long id = db.queryForObject("SELECT id FROM app_user WHERE email='extra-shift@test.local'",Long.class);
+    db.update("DELETE FROM staff_shift WHERE user_id=?",id);
+    long owner = db.queryForObject("SELECT id FROM app_user WHERE email='customer@test.local'",Long.class);
+    long order = orders.place(owner,new OrderInput(UUID.randomUUID(),"Sample","0900000000",
+        "Synthetic delivery address","COD",List.of(new OrderInput.Line(1,1)),"HCM",null,null,null)).id();
+    var today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+    var monday = today.plusWeeks(1).with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+    String path = "/api/admin/staff/"+id+"/shifts", candidates = "/api/admin/orders/"+order+"/delivery/candidates";
+    java.util.function.Function<List<LocalDate>,Map<String,Object>> body = dates ->
+        Map.of("dates",dates,"starts","08:00","ends","17:00","reason","Thiếu người");
+    var valid = body.apply(List.of(today.plusDays(1),today.plusDays(2)));
+    String mine = "/api/staff/me/shifts";
+    mvc.perform(get(candidates).cookie(admin)).andExpect(jsonPath("$.shippers").isEmpty());
+    mvc.perform(post(path).cookie(worker).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(valid))).andExpect(status().isForbidden());
+    var blank = new java.util.HashMap<>(valid);
+    blank.put("reason"," ");
+    var reversed = new java.util.HashMap<>(valid);
+    reversed.put("ends","07:00");
+    for (var invalid : List.of(blank,reversed,body.apply(List.of()),body.apply(List.of(today.minusDays(1))),
+        body.apply(List.of(today.plusDays(1),today.plusDays(1))),
+        body.apply(today.plusDays(1).datesUntil(today.plusDays(9)).toList())))
+      mvc.perform(post(path).cookie(admin).with(csrf()).contentType("application/json")
+          .content(mapper.writeValueAsString(invalid))).andExpect(status().isBadRequest());
+    db.update("UPDATE staff_profile SET status='PENDING' WHERE user_id=?",id);
+    mvc.perform(post(path).cookie(admin).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(valid))).andExpect(status().isBadRequest());
+    db.update("UPDATE staff_profile SET status='APPROVED' WHERE user_id=?",id);
+    mvc.perform(post(path).cookie(admin).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(valid))).andExpect(status().isOk())
+        .andExpect(jsonPath("$.shifts.length()").value(2)).andExpect(jsonPath("$.shifts[0].note").value("Thiếu người"))
+        .andExpect(jsonPath("$.shifts[0].addedBy").isNotEmpty());
+    mvc.perform(get(candidates).cookie(admin)).andExpect(jsonPath("$.shippers[0].id").value(id));
+    // An overlap on one day rejects the whole request.
+    mvc.perform(post(path).cookie(admin).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(body.apply(List.of(today.plusDays(2),today.plusDays(3))))))
+        .andExpect(status().isBadRequest());
+    assertEquals(2,db.queryForObject("SELECT count(*) FROM staff_shift WHERE user_id=?",Integer.class,id));
+    db.update("DELETE FROM staff_shift WHERE user_id=?",id);
+    mvc.perform(post(path).cookie(admin).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(body.apply(List.of(monday.plusDays(6)))))).andExpect(status().isOk());
+    mvc.perform(post(mine).cookie(worker).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(
+        Map.of("dates",monday.plusDays(2).datesUntil(monday.plusDays(7)).toList(),"starts","08:00","ends","17:00"))))
+        .andExpect(status().isBadRequest());
+    mvc.perform(post(mine).cookie(worker).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(
+        Map.of("dates",monday.datesUntil(monday.plusDays(5)).toList(),"starts","08:00","ends","17:00"))))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.shifts.length()").value(6))
+        .andExpect(jsonPath("$.shifts[1].addedBy").doesNotExist());
   }
 
   @Test
@@ -885,6 +959,7 @@ class ShopIntegrationTest {
         .andExpect(status().isOk());
     mvc.perform(post(path + "/reviews").cookie(customer).with(csrf()).contentType("application/json").content(replacementReview))
         .andExpect(status().isOk());
+    while (reviewWorker.runNext()) { }
     mvc.perform(get("/api/products/5/verified-reviews")).andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(1))
         .andExpect(jsonPath("$[0].content").value("Synthetic replacement review"));
@@ -1035,19 +1110,38 @@ class ShopIntegrationTest {
         .andExpect(status().isOk()).andExpect(jsonPath("$.supplier.name").value(supplierName));
     mvc.perform(get("/api/products/1"))
         .andExpect(status().isOk()).andExpect(jsonPath("$.supplier").doesNotHaveJsonPath());
+    var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+    String made = today.minusDays(30).toString();
+    String expiry = today.plusYears(1).toString();
     String manual = mapper.writeValueAsString(Map.of("requestKey", UUID.randomUUID(), "supplierId", supplierId,
-        "items", List.of(Map.of("productId", 1, "quantity", 2))));
+        "items", List.of(Map.of("productId", 1, "quantity", 2, "code", " LOT-1 ", "made", made, "expiry", expiry))));
     mvc.perform(post(path).cookie(customer).with(csrf()).contentType("application/json").content(manual))
         .andExpect(status().isForbidden());
     for (int attempt = 0; attempt < 2; attempt++) {
       mvc.perform(post(path).cookie(staff).with(csrf()).contentType("application/json").content(manual))
           .andExpect(status().isOk()).andExpect(jsonPath("$.summary.quantity").value(2))
           .andExpect(jsonPath("$.summary.supplierName").value(supplierName))
-          .andExpect(jsonPath("$.items[0].sku").value(sku));
+          .andExpect(jsonPath("$.items[0].sku").value(sku))
+          .andExpect(jsonPath("$.items[0].code").value("LOT-1"))
+          .andExpect(jsonPath("$.items[0].expiry").value(expiry));
+    }
+    assertThat(db.queryForObject("""
+        SELECT count(*) FROM stock_lot l JOIN product p ON p.id=l.product_id
+        WHERE l.product_id=1 AND l.receipt_id IS NOT NULL AND l.quantity=2 AND l.unit_cost=p.cost_price
+        """, Integer.class)).isEqualTo(1);
+    for (var change : List.of(Map.entry("code", " "), Map.entry("made", ""), Map.entry("expiry", ""),
+        Map.entry("made", today.plusDays(1).toString()), Map.entry("made", expiry),
+        Map.entry("expiry", today.minusDays(1).toString()))) {
+      var badLot = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(manual);
+      badLot.put("requestKey", UUID.randomUUID().toString());
+      ((com.fasterxml.jackson.databind.node.ObjectNode) badLot.path("items").get(0)).put(change.getKey(), change.getValue());
+      mvc.perform(post(path).cookie(staff).with(csrf()).contentType("application/json").content(badLot.toString()))
+          .andExpect(status().isBadRequest());
     }
     for (long invalidId : List.of(2L, Long.MAX_VALUE)) {
       String invalid = mapper.writeValueAsString(Map.of("requestKey", UUID.randomUUID(), "supplierId", supplierId,
-          "items", List.of(Map.of("productId", 1, "quantity", 3), Map.of("productId", invalidId, "quantity", 1))));
+          "items", List.of(Map.of("productId", 1, "quantity", 3, "code", "LOT-2", "made", made, "expiry", expiry),
+              Map.of("productId", invalidId, "quantity", 1, "code", "LOT-3", "made", made, "expiry", expiry))));
       mvc.perform(post(path).cookie(staff).with(csrf()).contentType("application/json").content(invalid))
           .andExpect(status().isBadRequest());
     }
@@ -1073,6 +1167,78 @@ class ShopIntegrationTest {
         .andExpect(jsonPath("$.summary.source").value("CSV")).andExpect(jsonPath("$.summary.supplierName").doesNotExist());
   }
 
+  private List<String> reviewNotices(long orderId) {
+    return db.queryForList("""
+        SELECT kind FROM order_notification WHERE order_id=? AND audience='ADMIN' AND category='REVIEW' ORDER BY id
+        """, String.class, orderId);
+  }
+
+  private long pendingReview() throws Exception {
+    long owner = db.queryForObject("SELECT id FROM app_user WHERE email='customer@test.local'", Long.class);
+    var order = orders.place(owner, new OrderInput(UUID.randomUUID(), "Sample", "0900000000",
+        "Synthetic delivery address", "COD", List.of(new OrderInput.Line(1, 1))));
+    db.update("UPDATE shop_order SET status='DELIVERED',delivered_at=CURRENT_TIMESTAMP WHERE id=?", order.id());
+    mvc.perform(post("/api/orders/" + order.id() + "/reviews").cookie(customer).with(csrf()).contentType("application/json")
+        .content(mapper.writeValueAsString(Map.of("productId", 1, "rating", 5, "content", "Synthetic review"))))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.reviews[0].visible").value(false));
+    return order.id();
+  }
+
+  private Map<String, Object> moderationRow(long orderId) {
+    return db.queryForMap("""
+        SELECT visible,moderation_status AS status,moderation_attempts::int AS attempts,
+          round(extract(epoch FROM moderation_next_at-CURRENT_TIMESTAMP)/60)::int AS minutes
+        FROM verified_order_review WHERE order_id=?
+        """, orderId);
+  }
+
+  @Test
+  void slowModerationRetriesThenPublishesReview() throws Exception {
+    long id = pendingReview();
+    when(moderation.assess(anyString())).thenReturn(ReviewModeration.Decision.PENDING,
+        ReviewModeration.Decision.AUTO_APPROVED);
+    assertThat(reviewWorker.runNext()).isTrue();
+    assertThat(moderationRow(id)).containsEntry("status", "PENDING").containsEntry("minutes", 1);
+    assertThat(reviewWorker.runNext()).isFalse();
+    db.update("UPDATE verified_order_review SET moderation_next_at=CURRENT_TIMESTAMP");
+    assertThat(reviewWorker.runNext()).isTrue();
+    assertThat(moderationRow(id)).containsEntry("status", "AUTO_APPROVED").containsEntry("visible", true);
+    assertThat(reviewNotices(id)).containsExactly("REVIEW_SUBMITTED");
+  }
+
+  @Test
+  void exhaustedModerationWaitsForStaff() throws Exception {
+    long id = pendingReview();
+    when(moderation.assess(anyString())).thenReturn(ReviewModeration.Decision.PENDING);
+    for (int minutes : new int[] {1, 3, 5, 10}) {
+      assertThat(reviewWorker.runNext()).isTrue();
+      assertThat(moderationRow(id)).containsEntry("status", "PENDING").containsEntry("minutes", minutes);
+      db.update("UPDATE verified_order_review SET moderation_next_at=CURRENT_TIMESTAMP");
+    }
+    assertThat(reviewNotices(id)).isEmpty();
+    assertThat(reviewWorker.runNext()).isTrue();
+    assertThat(moderationRow(id)).containsEntry("status", "CHECK_UNAVAILABLE").containsEntry("visible", false)
+        .containsEntry("attempts", 5);
+    assertThat(reviewWorker.runNext()).isFalse();
+    assertThat(reviewNotices(id)).containsExactly("REVIEW_PENDING");
+  }
+
+  @Test
+  void staffDecisionDuringModerationIsKept() throws Exception {
+    long id = pendingReview();
+    Cookie staff = admin();
+    mvc.perform(get("/api/admin/reviews").param("filter", "pending").cookie(staff))
+        .andExpect(status().isOk()).andExpect(jsonPath("$[0].moderationStatus").value("PENDING"));
+    when(moderation.assess(anyString())).thenAnswer(call -> {
+      mvc.perform(patch("/api/admin/reviews/" + id + "/1").cookie(staff).with(csrf())
+          .contentType("application/json").content("{\"visible\":false}")).andExpect(status().isNoContent());
+      return ReviewModeration.Decision.AUTO_APPROVED;
+    });
+    assertThat(reviewWorker.runNext()).isTrue();
+    assertThat(moderationRow(id)).containsEntry("status", "STAFF_HIDDEN").containsEntry("visible", false);
+    assertThat(reviewWorker.runNext()).isFalse();
+  }
+
   @Test
   void adminModeratesReviewAndRevokesDisabledCustomerSessions() throws Exception {
     long owner = db.queryForObject("SELECT id FROM app_user WHERE email='customer@test.local'", Long.class);
@@ -1094,6 +1260,10 @@ class ShopIntegrationTest {
           .content(mapper.writeValueAsString(Map.of("productId", 1, "rating", 5, "content", "Synthetic review"))))
           .andExpect(status().isOk()).andExpect(jsonPath("$.reviews[0].visible").value(false));
     }
+    verify(moderation, never()).assess(anyString());
+    assertThat(reviewNotices(order.id())).isEmpty();
+    assertThat(reviewWorker.runNext()).isTrue();
+    assertThat(reviewWorker.runNext()).isFalse();
     verify(moderation).assess("Synthetic review");
     mvc.perform(get(eligibility).cookie(customer))
         .andExpect(status().isOk()).andExpect(jsonPath("$.orderId").value(org.hamcrest.Matchers.nullValue()));
@@ -2136,6 +2306,29 @@ class ShopIntegrationTest {
     mvc.perform(get(ownerInbox).cookie(receipt)).andExpect(status().isOk())
         .andExpect(jsonPath("$.items[0].kind").value("ORDER_CANCELLED"));
     assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(28);
+    String returned = "/api/shipper/parcels/" + id;
+    String custody = "SELECT custody FROM order_delivery WHERE order_id=?";
+    assertThat(db.queryForObject(custody, String.class, id)).isEqualTo("RETURN_REQUESTED");
+    mvc.perform(get("/api/notifications").cookie(other)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].kind").value("PARCEL_RETURN"));
+    mvc.perform(get(returned).cookie(other)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.instruction").value("Đơn đã hủy. Vui lòng trả hàng về kho."));
+    // Admin can still receive the parcel when the holder has not confirmed (guest case).
+    if (!guest) {
+      long revision = db.queryForObject("SELECT parcel_revision FROM order_delivery WHERE order_id=?", Long.class, id);
+      mvc.perform(multipart(returned).param("action","RETURNED").param("revision",Long.toString(revision))
+          .cookie(shipper).with(csrf())).andExpect(status().isNotFound());
+      mvc.perform(multipart("/api/admin/parcels/" + id).param("action","LOST").param("revision",Long.toString(revision))
+          .param("note","Test").cookie(admin).with(csrf())).andExpect(status().isBadRequest());
+      for (int replay = 0; replay < 2; replay++) {
+        mvc.perform(multipart(returned).param("action","RETURNED").param("revision",Long.toString(revision))
+            .cookie(other).with(csrf())).andExpect(status().isNoContent());
+      }
+      assertThat(db.queryForObject(custody, String.class, id)).isEqualTo("RETURN_PENDING");
+      mvc.perform(get("/api/notifications").cookie(admin)).andExpect(status().isOk())
+          .andExpect(jsonPath("$.items[0].kind").value("PARCEL_RETURNED"));
+      assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(28);
+    }
     String stockReturn = "/api/admin/orders/" + id + "/stock-return";
     mvc.perform(post(stockReturn).cookie(customer).with(csrf()).contentType("application/json")
         .content("{\"resellable\":true}")).andExpect(status().isForbidden());
@@ -2144,6 +2337,7 @@ class ShopIntegrationTest {
           .content("{\"resellable\":true}")).andExpect(status().isOk())
           .andExpect(jsonPath("$.stockReturnStatus").value("RETURN_RECEIVED"));
     }
+    assertThat(db.queryForObject(custody, String.class, id)).isEqualTo("AT_WAREHOUSE");
     assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(30);
     assertThat(db.queryForObject("SELECT COUNT(*) FROM order_delivery_event WHERE order_id=? AND action='CUSTOMER_UNREACHABLE'",
         Integer.class, id)).isEqualTo(3);
@@ -2263,19 +2457,24 @@ class ShopIntegrationTest {
     long manager=db.queryForObject("SELECT id FROM app_user WHERE role='ADMIN' LIMIT 1",Long.class);
     long id=orders.place(owner,new OrderInput(UUID.randomUUID(),"Sample","0900000000",
         "Synthetic delivery address","COD",List.of(new OrderInput.Line(1,1)),"HCM",null,null,null)).id();
-    db.update("UPDATE shop_order SET status='SHIPPING' WHERE id=?",id);
+    long next=orders.place(owner,new OrderInput(UUID.randomUUID(),"Sample","0900000000",
+        "Synthetic delivery address","COD",List.of(new OrderInput.Line(1,1)),"HCM",null,null,null)).id();
+    db.update("UPDATE shop_order SET status='SHIPPING',created_at=now()-interval '10 days' WHERE id=?",id);
     db.update("""
         INSERT INTO order_delivery(order_id,shipper_id,assigned_by,status,custody,started_at)
-        VALUES(?,?,?,'OUT_FOR_DELIVERY','WITH_SHIPPER',now()-interval '271 minutes')
+        VALUES(?,?,?,'OUT_FOR_DELIVERY','WITH_SHIPPER',now()-interval '3 days')
         """,id,holder,manager);
     parcels.alerts();
     parcels.alerts();
     assertThat(db.queryForObject("SELECT count(*) FROM order_notification WHERE order_id=? AND kind='PARCEL_ALERT_4'",Integer.class,id)).isEqualTo(2);
     assertThat(db.queryForObject("SELECT count(*) FROM order_dispute WHERE order_id=? AND state='OPEN'",Integer.class,id)).isOne();
-    mvc.perform(get("/api/admin/orders/"+id+"/delivery/candidates").cookie(admin()))
+    String candidates="/api/admin/orders/"+next+"/delivery/candidates";
+    mvc.perform(get(candidates).cookie(admin()))
         .andExpect(status().isOk()).andExpect(jsonPath("$.shippers").isEmpty());
     mvc.perform(multipart("/api/shipper/parcels/"+id).param("action","EXPLAIN").param("revision","0")
         .param("note","Kẹt xe").cookie(shipper).with(csrf())).andExpect(status().isNoContent());
+    mvc.perform(get(candidates).cookie(admin()))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.shippers[0].id").value(holder));
     mvc.perform(multipart("/api/admin/parcels/"+id).param("action","EXTEND").param("revision","1")
         .param("minutes","60").param("note","Đã kiểm tra").cookie(admin()).with(csrf())).andExpect(status().isNoContent());
     mvc.perform(get("/api/orders/"+id+"/delivery").cookie(shipper)).andExpect(status().isOk())
@@ -2284,6 +2483,37 @@ class ShopIntegrationTest {
         .param("note","Trả về kho").cookie(admin()).with(csrf())).andExpect(status().isNoContent());
     mvc.perform(post("/api/shipper/deliveries/"+id+"/failed").cookie(shipper).with(csrf())
         .contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @Transactional
+  void shipperDeadlineIsEndOfExpectedDeliveryDayInEveryZone() throws Exception {
+    register("parcel-deadline@test.local");
+    long holder=db.queryForObject("UPDATE app_user SET role='SHIPPER' WHERE email='parcel-deadline@test.local' RETURNING id",Long.class);
+    long owner=db.queryForObject("SELECT id FROM app_user WHERE email='customer@test.local'",Long.class);
+    long manager=db.queryForObject("SELECT id FROM app_user WHERE role='ADMIN' LIMIT 1",Long.class);
+    var zone=java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+    var due="SELECT (due AT TIME ZONE 'Asia/Ho_Chi_Minh')::text FROM parcel_clock WHERE order_id=?";
+    for (var area:Map.of("HCM",2,"OTHER",5).entrySet()) {
+      long id=orders.place(owner,new OrderInput(UUID.randomUUID(),"Sample","0900000000",
+          "Synthetic delivery address","COD",List.of(new OrderInput.Line(1,1)),area.getKey(),null,null,null)).id();
+      var placed=java.time.LocalDate.of(2026,3,10);
+      db.update("UPDATE shop_order SET status='SHIPPING',created_at=? WHERE id=?",placed.atTime(9,0).atZone(zone).toOffsetDateTime(),id);
+      db.update("""
+          INSERT INTO order_delivery(order_id,shipper_id,assigned_by,status,custody,started_at)
+          VALUES(?,?,?,'OUT_FOR_DELIVERY','WITH_SHIPPER',?)
+          """,id,holder,manager,placed.plusDays(1).atTime(8,0).atZone(zone).toOffsetDateTime());
+      var promised=placed.plusDays(area.getValue());
+      assertThat(db.queryForObject(due,String.class,id)).isEqualTo(promised.plusDays(1)+" 00:00:00");
+      db.update("UPDATE moc_delivery_promise SET revised_eta=?,revision_reason='Synthetic' WHERE order_id=?",promised.plusDays(1),id);
+      assertThat(db.queryForObject(due,String.class,id)).isEqualTo(promised.plusDays(2)+" 00:00:00");
+      db.update("UPDATE order_delivery SET redelivery_date=? WHERE order_id=?",promised.plusDays(3),id);
+      assertThat(db.queryForObject(due,String.class,id)).isEqualTo(promised.plusDays(4)+" 00:00:00");
+      // 23:30 in Vietnam is still the previous UTC day.
+      db.update("UPDATE order_delivery SET started_at=? WHERE order_id=?",
+          promised.plusDays(6).atTime(23,30).atZone(zone).toOffsetDateTime(),id);
+      assertThat(db.queryForObject(due,String.class,id)).isEqualTo(promised.plusDays(7)+" 00:00:00");
+    }
   }
 
   @Test

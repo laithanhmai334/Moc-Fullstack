@@ -6,7 +6,7 @@ import { api, json, message } from "@/lib/api";
 import type { CodHandoverStatus } from "@/types";
 import { deliveryPhoto } from "./api";
 import { CodHandoverPanel } from "./CodHandoverPanel";
-import { ParcelPanel, parcelLabel } from "./ParcelPanel";
+import { ParcelPanel, cancelledLabel, parcelLabel } from "./ParcelPanel";
 import { ShipperAssignment } from "./ShipperAssignment";
 import { ShippingLabelDownload } from "./ShippingLabelDownload";
 import { Delivery, labels, formatDeliveryDate, formatMoney, formatTime, vietnamToday } from "./types";
@@ -28,13 +28,16 @@ export function ProofImage({ orderId }: { orderId: number }) {
     : <p>Đang tải ảnh giao hàng…</p>;
 }
 
+const eventLabels: Record<string, string> = { ...labels, ASSIGNED: "Đã phân công giao hàng" };
+
 export function DeliveryDetails({ delivery, admin = false }: { delivery: Delivery; admin?: boolean }) {
   const status = delivery.orderStatus === "CANCELLED" ? "Đã hủy đơn"
+    : delivery.custody === "WITH_SHIPPER" && delivery.status === "ASSIGNED" ? "Chờ giao lại"
     : delivery.status ? labels[delivery.status] : "Chờ cửa hàng phân công giao hàng";
   if (admin) return <section className="dashboard-section" aria-label="Tiến độ giao hàng">
     <h3>Tiến độ giao hàng</h3>
     <DashboardFacts label="Thông tin giao hàng">
-      <tr><th scope="row">Trạng thái giao hàng</th><td>{parcelLabel(delivery) ?? status}</td></tr>
+      <tr><th scope="row">Trạng thái giao hàng</th><td>{delivery.orderStatus === "CANCELLED" ? cancelledLabel(delivery) : parcelLabel(delivery) ?? status}</td></tr>
       {delivery.failureKind && <tr><th scope="row">Sự cố giao hàng</th><td>{labels[delivery.failureKind]}</td></tr>}
       {delivery.redeliveryDate && <tr><th scope="row">Ngày khách hẹn giao lại</th><td>{formatDeliveryDate(delivery.redeliveryDate)}</td></tr>}
       {delivery.shipperName && <tr><th scope="row">Shipper</th><td>{delivery.shipperName}</td></tr>}
@@ -46,7 +49,7 @@ export function DeliveryDetails({ delivery, admin = false }: { delivery: Deliver
     {delivery.events.length > 0 && <DashboardTable label="Lịch sử giao hàng" columns={["Thời điểm", "Sự kiện", "Ghi chú"]}>
       {delivery.events.map((event, index) => <tr key={`${event.createdAt}-${index}`}>
         <th scope="row"><time dateTime={event.createdAt}>{formatTime(event.createdAt)}</time></th>
-        <td>{labels[event.action] ?? event.action}</td><td>{event.note || "—"}</td>
+        <td>{eventLabels[event.action] ?? event.action}</td><td>{event.note || "—"}</td>
       </tr>)}
     </DashboardTable>}
     {delivery.hasPhoto && <ProofImage orderId={delivery.orderId} />}
@@ -63,7 +66,7 @@ export function DeliveryDetails({ delivery, admin = false }: { delivery: Deliver
     {delivery.codCollected > 0 && <p>Đã thu COD · {formatMoney(delivery.codCollected)}</p>}
     {delivery.events.length > 0 && <ol>{delivery.events.map((event, index) =>
       <li key={`${event.createdAt}-${index}`}>
-        {formatTime(event.createdAt)} · {labels[event.action] || event.action}
+        {formatTime(event.createdAt)} · {eventLabels[event.action] || event.action}
         {event.note && ` · ${event.note}`}
       </li>)}</ol>}
     {delivery.hasPhoto && <ProofImage orderId={delivery.orderId} />}
@@ -97,7 +100,7 @@ export function DeliveryPanel({ orderId, orderStatus, admin = false, canReconcil
         if (request.signal.aborted) return;
         setDelivery(result);
         setError("");
-        if (result.orderStatus === "CANCELLED" || result.orderStatus === "DELIVERED" ||
+        if ((result.orderStatus === "CANCELLED" && result.custody !== "RETURN_REQUESTED") || result.orderStatus === "DELIVERED" ||
             result.status === "DELIVERED") return;
         if (result.status === "ASSIGNED" || result.status === "OUT_FOR_DELIVERY") {
           delay = 15_000;
@@ -124,7 +127,7 @@ export function DeliveryPanel({ orderId, orderStatus, admin = false, canReconcil
     <>
       {error ? <p role="alert">{error}</p>
         : delivery ? <DeliveryDetails delivery={delivery} admin={admin} /> : <p>Đang tải tiến độ giao hàng…</p>}
-      {admin && canReconcileCod && delivery?.custody && delivery.orderStatus !== "CANCELLED" &&
+      {admin && canReconcileCod && delivery?.custody &&
         <ParcelPanel key={delivery.parcelRevision} delivery={delivery} admin onChange={setDelivery} />}
       {admin && delivery?.custody === "WITH_SHIPPER" && delivery.status === "FAILED" &&
         ["CUSTOMER_UNREACHABLE","CUSTOMER_REFUSED"].includes(delivery.failureKind ?? "") &&

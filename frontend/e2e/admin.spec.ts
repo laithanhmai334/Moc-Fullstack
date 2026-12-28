@@ -18,7 +18,15 @@ test("Admin nhập kho đúng nhà cung cấp, thử lại phiếu và xem báo 
   const input = {
     requestKey: randomUUID(),
     supplierId: catalog.supplier.id,
-    items: [{ productId: catalog.product.id, quantity: 3 }],
+    items: [
+      {
+        productId: catalog.product.id,
+        quantity: 3,
+        code: "E2E-LOT",
+        made: vietnamDate(-30),
+        expiry: vietnamDate(365),
+      },
+    ],
   };
   type Receipt = { summary: { id: number }; items: { quantity: number }[] };
   const create = () =>
@@ -30,7 +38,7 @@ test("Admin nhập kho đúng nhà cung cấp, thử lại phiếu và xem báo 
   expect((await create()).summary.id).toBe(receipt.summary.id);
   expect(
     await admin.json<Receipt>(`/admin/stock-receipts/${receipt.summary.id}`),
-  ).toMatchObject({ items: [{ quantity: 3 }] });
+  ).toMatchObject({ items: [{ quantity: 3, code: "E2E-LOT" }] });
   expect((await admin.json<Product>(endpoint)).stock).toBe(stock + 3);
   const day = vietnamDate();
   expect(

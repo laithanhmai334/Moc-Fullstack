@@ -6,11 +6,12 @@ export function CancelOrderButton({order,path,onCancelled}:{order:Order;path:str
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const unpaid = order.status === "PENDING" && order.payment?.status === "UNPAID"
    && ["COD","SEPAY"].includes(order.payment.method) && !order.disputeStatus;
- const pickup = order.status === "CONFIRMED" && order.deliveryStatus === "ASSIGNED"
-   && order.payment?.method === "SEPAY" && order.payment.status === "PAID";
- if (!unpaid && !pickup) return null;
+ const refundable = ["PENDING","CONFIRMED"].includes(order.status) && (!order.deliveryStatus || order.deliveryStatus === "ASSIGNED")
+   && order.payment?.method === "SEPAY" && order.payment.status === "PAID"
+   && !order.paymentReviewStatus && order.disputeStatus !== "PAYMENT";
+ if (!unpaid && !refundable) return null;
  async function cancel(){
-  if(!window.confirm(pickup ? "Hủy đơn và yêu cầu hoàn tiền qua SePay?" : "Hủy đơn hàng này? Vui lòng dừng thanh toán nếu đơn bị hủy."))return;
+  if(!window.confirm(refundable ? "Hủy đơn và yêu cầu hoàn tiền đã chuyển khoản?" : "Hủy đơn hàng này? Vui lòng dừng thanh toán nếu đơn bị hủy."))return;
   setBusy(true);setError("");
   try{const updated=await api<Order>(`${path}/cancel`,json("POST",{}));onCancelled(updated);}
   catch(e){setError(message(e));}finally{setBusy(false);}

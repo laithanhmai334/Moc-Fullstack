@@ -205,6 +205,61 @@ class SepayVaWebhookTest {
     }
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"PENDING", "CONFIRMED", "ASSIGNED", "PARTIAL", "EXCESS", "VERIFYING", "DISPUTED",
+      "LEFT_WAREHOUSE", "OUT_FOR_DELIVERY"})
+  void customerCancelsFullyPaidOrderOnlyBeforeItLeavesTheWarehouse(String stage) {
+    db.update("TRUNCATE shop_order CASCADE");
+    db.update("UPDATE product SET stock=30 WHERE id=1");
+    var owner = auth.register("synthetic-paid-cancel@test.local", UUID.randomUUID().toString(), "Sample");
+    var courier = auth.register("synthetic-paid-courier@test.local", UUID.randomUUID().toString(), "Sample");
+    db.update("UPDATE app_user SET role='SHIPPER' WHERE id=?", courier.id());
+    long admin = db.queryForObject("SELECT id FROM app_user WHERE role='ADMIN' LIMIT 1", Long.class);
+    try {
+      var order = orders.place(owner.id(), new OrderInput(UUID.randomUUID(), "Sample", "0900000000",
+          "Synthetic delivery address", "SEPAY", List.of(new OrderInput.Line(1, 1))));
+      long id = order.id();
+      long paid = order.total() + (stage.equals("PARTIAL") ? -1 : stage.equals("EXCESS") ? 1 : 0);
+      db.update("UPDATE sepay_va_order SET remote_id=? WHERE order_id=?", UUID.randomUUID().toString(), id);
+      store.received(id, paid, List.of(Map.of("id", "778899", "amount", paid)));
+      if (List.of("CONFIRMED", "ASSIGNED", "LEFT_WAREHOUSE", "OUT_FOR_DELIVERY").contains(stage))
+        db.update("UPDATE shop_order SET status='CONFIRMED' WHERE id=?", id);
+      if (List.of("ASSIGNED", "LEFT_WAREHOUSE", "OUT_FOR_DELIVERY").contains(stage))
+        db.update("INSERT INTO order_delivery(order_id,shipper_id,assigned_by,status) VALUES(?,?,?,?)",
+            id, courier.id(), admin, stage.equals("OUT_FOR_DELIVERY") ? stage : "ASSIGNED");
+      if (stage.equals("LEFT_WAREHOUSE"))
+        db.update("INSERT INTO order_delivery_event(order_id,actor_id,action) VALUES(?,?,'OUT_FOR_DELIVERY')",
+            id, courier.id());
+      if (stage.equals("VERIFYING")) db.update("""
+          INSERT INTO sepay_va_webhook(transaction_id,order_id,amount,reference,transaction_date)
+          VALUES (778900,?,1,'SYNTHETIC','')
+          """, id);
+      if (stage.equals("DISPUTED"))
+        db.update("INSERT INTO order_dispute(order_id,kind,note) VALUES(?,'PAYMENT','Synthetic dispute')", id);
+
+      if (List.of("PENDING", "CONFIRMED", "ASSIGNED").contains(stage)) {
+        cancellations.cancel(id, owner.id());
+        cancellations.cancel(id, owner.id());
+        var cancelled = orderRepository.get(id, owner.id());
+        assertThat(cancelled.status()).isEqualTo("CANCELLED");
+        assertThat(cancelled.refundStatus()).isEqualTo("PENDING");
+        assertThat(db.queryForList("SELECT amount FROM sepay_va_refund WHERE order_id=?", Long.class, id))
+            .containsExactly(order.total());
+        assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(30);
+      } else {
+        assertThatThrownBy(() -> cancellations.cancel(id, owner.id()))
+            .isInstanceOf(vn.moc.common.ApiException.class);
+        assertThat(orderRepository.get(id, owner.id()).status()).isNotEqualTo("CANCELLED");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM sepay_va_refund WHERE order_id=?", Integer.class, id)).isZero();
+        assertThat(db.queryForObject("SELECT stock FROM product WHERE id=1", Integer.class)).isEqualTo(29);
+      }
+      verifyNoInteractions(api);
+    } finally {
+      db.update("TRUNCATE shop_order CASCADE");
+      db.update("DELETE FROM app_user WHERE id IN (?,?)", courier.id(), owner.id());
+    }
+  }
+
   @Test
   void manualRefundRequiresFailedAutomaticRefundAndKeepsBankDetailsPrivate() {
     db.update("TRUNCATE shop_order CASCADE");

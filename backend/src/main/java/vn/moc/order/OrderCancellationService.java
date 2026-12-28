@@ -26,9 +26,11 @@ public class OrderCancellationService {
   orders.lockOrder(id);
   var order=owner == null ? orders.getGuest(id, tokenHash) : orders.get(id, owner);
   if(order.status().equals("CANCELLED"))return order;
-  if ("CONFIRMED".equals(order.status()) && "SEPAY".equals(order.payment().method())
-      && "PAID".equals(order.payment().status()) && Boolean.TRUE.equals(db.queryForObject("""
-          SELECT EXISTS (SELECT 1 FROM order_delivery WHERE order_id=? AND status='ASSIGNED')
+  // Fully paid SePay orders can be cancelled and refunded until a shipper first leaves with the parcel.
+  if (Set.of("PENDING", "CONFIRMED").contains(order.status()) && "SEPAY".equals(order.payment().method())
+      && "PAID".equals(order.payment().status()) && order.paymentReviewStatus() == null
+      && !"PAYMENT".equals(order.disputeStatus()) && Boolean.TRUE.equals(db.queryForObject("""
+          SELECT NOT EXISTS (SELECT 1 FROM order_delivery WHERE order_id=? AND status<>'ASSIGNED')
           AND NOT EXISTS (SELECT 1 FROM order_delivery_event WHERE order_id=? AND action='OUT_FOR_DELIVERY')
           """, Boolean.class, id, id))) {
    cancelLocked(order, "CUSTOMER_CANCELLED_PICKUP", null, null, false);
@@ -151,8 +153,23 @@ public class OrderCancellationService {
    throw ApiException.bad("Cần xử lý bàn giao trước khi hủy đơn");
   if (admin != null) vn.moc.admin.StaffActivity.log(db,admin,"CANCEL",id,
       note != null ? note : "Khách từ chối hoặc không liên hệ được");
-  if (!waitForReturn) restoreStock(order);
+  if (waitForReturn) requestReturn(id, admin);
+  else restoreStock(order);
   db.update("UPDATE moc_late_voucher SET redeemed_order_id=NULL WHERE redeemed_order_id=?", id);
+ }
+
+ // The holder confirms the physical return. Admin inspection still decides the stock.
+ private void requestReturn(long id, long admin) {
+  if (db.update("""
+      INSERT INTO parcel_event(order_id,revision,actor,holder,action,note)
+      SELECT order_id,parcel_revision,?,shipper_id,'RETURN','Đơn đã hủy. Vui lòng trả hàng về kho.'
+      FROM order_delivery WHERE order_id=? AND custody='WITH_SHIPPER'
+      """, admin, id) == 0) return;
+  db.update("UPDATE order_delivery SET custody='RETURN_REQUESTED' WHERE order_id=?", id);
+  db.update("""
+      INSERT INTO order_notification(order_id,audience,shipper_id,kind)
+      SELECT order_id,'SHIPPER',shipper_id,'PARCEL_RETURN' FROM order_delivery WHERE order_id=?
+      """, id);
  }
 
  private void restoreStock(OrderView order) {

@@ -503,6 +503,82 @@ const lotFields = (f: Record<string, string>, id: number) => ({
   expiry: f["expiry" + id],
 });
 
+type Partner = PurchaseRegister["partners"][number];
+
+function PartnerContact({ partner: { phone, email, address, contact } }: { partner: Partner }) {
+  if (!phone && !email && !address && !contact) return <>Chưa cập nhật</>;
+  return (
+    <>
+      {phone && <div><a className={styles.contact} href={"tel:" + phone.replace(/[^+\d]/g, "")}>{phone}</a></div>}
+      {email && <div><a className={styles.contact} href={"mailto:" + email}>{email}</a></div>}
+      {address && <div>{address}</div>}
+      {contact && <small>Ghi chú: {contact}</small>}
+    </>
+  );
+}
+
+function PartnerForm({ partner, partners, edit, setEdit, submit }: {
+  partner?: Partner;
+  partners: Partner[];
+  edit: string;
+  setEdit: (id: string) => void;
+  submit: Submit;
+}) {
+  const [phone, setPhone] = useState(partner?.phone ?? "");
+  const [email, setEmail] = useState(partner?.email ?? "");
+  return (
+    <form
+      onSubmit={(e) =>
+        submit(e, partner ? "partners/" + edit : "partners", fields(e), partner ? "PUT" : "POST")
+      }
+    >
+      <p>Cần ít nhất điện thoại hoặc email. Địa chỉ và ghi chú có thể bỏ trống.</p>
+      <div className={styles.form}>
+        <label>
+          Nhà cung cấp
+          <select value={edit} onChange={(e) => setEdit(e.target.value)}>
+            <option value="">Thêm mới</option>
+            {partners.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Tên nhà cung cấp
+          <input name="name" maxLength={150} required defaultValue={partner?.name} />
+        </label>
+        <label>
+          Điện thoại
+          <input name="phone" type="tel" maxLength={20} required={!email.trim()}
+            pattern="\s*(?=(?:[^0-9]*[0-9]){8,15}[^0-9]*$)[+0-9 \(\).\-]{8,20}\s*"
+            title="Từ 8 đến 15 chữ số, ví dụ 0901 234 567 hoặc 1900 1234"
+            value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" maxLength={254} required={!phone.trim()}
+            pattern="\S+@\S+\.\S+" title="Ví dụ lienhe@congty.vn"
+            value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Địa chỉ
+          <input name="address" maxLength={300} defaultValue={partner?.address} />
+        </label>
+        <label>
+          Ghi chú liên hệ
+          <input name="contact" maxLength={200} placeholder="Người liên hệ, giờ gọi"
+            defaultValue={partner?.contact} />
+        </label>
+        <button className="chip">
+          {partner ? "Cập nhật" : "Thêm nhà cung cấp"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Purchases({
   initialProduct,
   data,
@@ -532,6 +608,7 @@ function Purchases({
   );
   const selected = data.orders.find((o) => o.id === active);
   const lines = data.lines.filter((l) => l.purchaseId === active);
+  const seller = data.partners.find((p) => p.id === selected?.supplierId);
   function openOrder(id: number, receive = false) {
     setActive(id);
     requestAnimationFrame(() => {
@@ -573,58 +650,13 @@ function Purchases({
           {data.partners.map((p) => (
             <tr key={p.id}>
               <th scope="row">{p.name}</th>
-              <td>{p.contact || "Chưa cập nhật"}</td>
+              <td><PartnerContact partner={p} /></td>
               <td>{products.filter((item) => item.supplier?.id === p.id).length}</td>
               <td><button type="button" className="chip" onClick={() => setEdit(String(p.id))}>Chỉnh sửa</button></td>
             </tr>
           ))}
         </Grid>
-        <form
-          key={edit}
-          className={styles.form}
-          onSubmit={(e) =>
-            submit(
-              e,
-              partner ? "partners/" + edit : "partners",
-              fields(e),
-              partner ? "PUT" : "POST",
-            )
-          }
-        >
-          <label>
-            Nhà cung cấp
-            <select value={edit} onChange={(e) => setEdit(e.target.value)}>
-              <option value="">Thêm mới</option>
-              {data.partners.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tên nhà cung cấp
-            <input
-              name="name"
-              maxLength={150}
-              required
-              defaultValue={partner?.name}
-            />
-          </label>
-          <label>
-            Thông tin liên hệ
-            <input
-              name="contact"
-              required
-              placeholder="Điện thoại, email hoặc địa chỉ"
-              maxLength={200}
-              defaultValue={partner?.contact}
-            />
-          </label>
-          <button className="chip">
-            {partner ? "Cập nhật" : "Thêm nhà cung cấp"}
-          </button>
-        </form>
+        <PartnerForm key={edit} partner={partner} partners={data.partners} edit={edit} setEdit={setEdit} submit={submit} />
       </details>
       <details open={initialProduct ? true : undefined}>
         <summary>Lập đơn mua hàng</summary>
@@ -827,6 +859,7 @@ function Purchases({
             </button>
           </div>
           <p>Tổng đơn {money(selected.total)} · Đã trả {money(selected.paid)} · Hạn thanh toán {date(selected.dueDate)}</p>
+          {seller && <div>Liên hệ nhà cung cấp <PartnerContact partner={seller} /></div>}
           {lines.map((l) => (
             <p key={l.productId}>
               {l.name} · {l.quantity} × {money(l.unitCost)} ={" "}

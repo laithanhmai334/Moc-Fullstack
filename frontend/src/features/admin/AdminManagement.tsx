@@ -21,6 +21,7 @@ const customerFields: FilterField<AdminCustomer>[] = [
   ["Trạng thái", "choice", row => row.enabled, { true: "Hoạt động", false: "Đã khóa" }],
 ];
 const moderationLabels = {
+  PENDING: "Đang kiểm duyệt tự động",
   AUTO_APPROVED: "Tự động duyệt",
   FLAGGED: "Nội dung cần kiểm tra",
   CHECK_UNAVAILABLE: "Chưa kiểm tra được",
@@ -136,6 +137,7 @@ export function AdminReviews({ orderId }: { orderId?: string }) {
           <select value={filter} disabled={busy} onChange={event => { setFilter(event.target.value); setPage(0); }}>
             <option value="all">Tất cả</option>
             <option value="visible">Đang hiển thị</option>
+            <option value="pending">Đang kiểm duyệt tự động</option>
             <option value="flagged">Nội dung cần kiểm tra</option>
             <option value="unchecked">Chưa kiểm tra được</option>
             <option value="hidden">Đã ẩn</option>

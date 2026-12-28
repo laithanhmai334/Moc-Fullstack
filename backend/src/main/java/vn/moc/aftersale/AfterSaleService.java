@@ -111,15 +111,14 @@ public class AfterSaleService {
     if(rating<1||rating>5) throw ApiException.bad("Số sao phải từ 1 đến 5");
     String note=text(content,2000);
     if (!needsReviewInsert(id, productId, user, rating, note)) return;
-    var moderationDecision = moderation.assess(note);
-    boolean visible = moderationDecision == ReviewModeration.Decision.AUTO_APPROVED;
+    var moderationStatus = moderation.screen(note);
     transactions.executeWithoutResult(status -> {
       orders.lockOrder(id);
       if (needsReviewInsert(id, productId, user, rating, note)) {
         db.update("""
             INSERT INTO verified_order_review(order_id,product_id,user_id,rating,content,visible,moderation_status)
-            VALUES(?,?,?,?,?,?,?)
-            """, id, productId, user.id(), rating, note, visible, moderationDecision.name());
+            VALUES(?,?,?,?,?,FALSE,?)
+            """, id, productId, user.id(), rating, note, moderationStatus.name());
       }
     });
   }

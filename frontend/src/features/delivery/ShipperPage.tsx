@@ -6,7 +6,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { DashboardPager } from "@/components/layout/DashboardTable";
 import { deliveryJson, deliveryRequest } from "./api";
-import { ParcelPanel, IncomingParcels, parcelLabel } from "./ParcelPanel";
+import { ParcelPanel, IncomingParcels, awaitingReturn, cancelledLabel, parcelLabel } from "./ParcelPanel";
 import { DeliveryDetails } from "./DeliveryPanel";
 import { CodHandoverPanel } from "./CodHandoverPanel";
 import { useCodStatus } from "./CodLimits";
@@ -73,8 +73,9 @@ function DeliveryTask({ initial }: { initial: Delivery }) {
   const requestKey = useRef("");
   const cod = delivery.paymentMethod === "COD" && delivery.paymentStatus !== "PAID";
   const paused = delivery.custody && !["AT_WAREHOUSE","WITH_SHIPPER"].includes(delivery.custody);
+  const returning = awaitingReturn(delivery);
   useEffect(() => {
-    if (delivery.status === "DELIVERED" || delivery.orderStatus === "CANCELLED") return;
+    if (delivery.status === "DELIVERED" || (delivery.orderStatus === "CANCELLED" && !returning)) return;
     const request = new AbortController();
     const timer = setInterval(async () => {
       try {
@@ -83,7 +84,7 @@ function DeliveryTask({ initial }: { initial: Delivery }) {
       } catch(e) { if (!request.signal.aborted) setError((e as Error).message); }
     },15000);
     return () => { clearInterval(timer); request.abort(); };
-  },[delivery.orderId,delivery.status,delivery.orderStatus]);
+  },[delivery.orderId,delivery.status,delivery.orderStatus,returning]);
   const cancelled = delivery.orderStatus === "CANCELLED";
   const rescheduled = failureKind === "CUSTOMER_RESCHEDULED";
   const customerFailure = failureKind === "CUSTOMER_UNREACHABLE" || failureKind === "CUSTOMER_REFUSED";
@@ -118,7 +119,7 @@ function DeliveryTask({ initial }: { initial: Delivery }) {
     void act("complete", { method: "POST", body });
   }
   return <section className="shipper-delivery-detail">
-    <p><span className="badge">{cancelled ? "Đã hủy đơn" : codOrderLabel(delivery.codHandoverStatus)
+    <p><span className="badge">{cancelled ? cancelledLabel(delivery) : codOrderLabel(delivery.codHandoverStatus)
       ?? parcelLabel(delivery) ?? labels[delivery.status ?? ""] ?? "Chờ xử lý"}</span></p>
     <p><strong>{delivery.recipient}</strong> · <a href={`tel:${delivery.phone}`}>{delivery.phone}</a></p>
     <p>{delivery.address}</p>
@@ -140,7 +141,7 @@ function DeliveryTask({ initial }: { initial: Delivery }) {
     )}
     {error && <p role="alert" className="delivery-error">{error}</p>}
     {(newCod || delivery.status === "DELIVERED") && limits.summary}
-    {!cancelled && delivery.custody && delivery.custody !== "DELIVERED" && delivery.custody !== "AT_WAREHOUSE" && <ParcelPanel delivery={delivery}
+    {(!cancelled || returning) && delivery.custody && delivery.custody !== "DELIVERED" && delivery.custody !== "AT_WAREHOUSE" && <ParcelPanel delivery={delivery}
       key={delivery.parcelRevision} onChange={setDelivery} />}
     {!cancelled && !paused && delivery.status === "ASSIGNED" && <>
       {canStart
@@ -267,7 +268,7 @@ export function ShipperDeliveryPage({ id }: { id: string }) {
 
 const deliveryPage = offsetFilterPages<Delivery>(25, false);
 function displayStatus(item: Delivery) {
-  return item.orderStatus === "CANCELLED" ? "Đã hủy đơn" : codOrderLabel(item.codHandoverStatus)
+  return item.orderStatus === "CANCELLED" ? cancelledLabel(item) : codOrderLabel(item.codHandoverStatus)
     ?? parcelLabel(item) ?? labels[item.status ?? ""] ?? "Chờ xử lý";
 }
 const deliveryFields: FilterField<Delivery>[] = [

@@ -74,6 +74,42 @@ export function AddShift({ submit }: { submit: Submit }) {
   </form> : <button type="button" className="chip" onClick={() => setOpen(true)}>Đăng ký tuần mới</button>;
 }
 
+export function AddExtraShift({ name, submit }: { name: string; submit: Submit }) {
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(vietnamToday);
+  const [to, setTo] = useState(from);
+  if (!open) return <button type="button" className="chip" onClick={() => setOpen(true)}>Thêm ca bổ sung</button>;
+  return <form className="dashboard-form" onSubmit={async e => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const starts = String(data.get("starts")), ends = String(data.get("ends"));
+    if (starts >= ends) return window.alert("Giờ kết thúc phải sau giờ bắt đầu.");
+    const dates: string[] = [];
+    for (let day = from; day <= to; day = offset(day, 1)) dates.push(day);
+    if (!window.confirm(`Thêm ${dates.length} ca cho ${name}, ${dates.map(display).join(", ")} từ ${starts} đến ${ends}? ` +
+      "Xác nhận nhân sự đã đồng ý. Ca không chấm công sẽ bị tính là vắng.")) return;
+    if (await submit("/shifts", { dates, starts, ends, reason: data.get("reason") }, "Đã thêm ca bổ sung.")) setOpen(false);
+  }}>
+    <h2>Thêm ca bổ sung</h2>
+    <p>Dùng khi cần người gấp, không cần báo trước 7 ngày hay đủ 5 ngày. Mỗi lần thêm tối đa 7 ngày liên tiếp, theo giờ Việt Nam.</p>
+    <div className="staff-fields">
+      <label>Từ ngày<input type="date" required min={vietnamToday()} value={from} onChange={e => {
+        const day = e.target.value;
+        setFrom(day);
+        if (day && (to < day || to > offset(day, 6))) setTo(day);
+      }} /></label>
+      <label>Đến ngày<input type="date" required min={from} max={from && offset(from, 6)} value={to} onChange={e => setTo(e.target.value)} /></label>
+      <label>Bắt đầu<input type="time" name="starts" defaultValue="08:00" required /></label>
+      <label>Kết thúc<input type="time" name="ends" defaultValue="17:00" required /></label>
+      <label className="staff-wide">Lý do<input name="reason" required maxLength={200} placeholder="Ví dụ, thiếu người giao đơn trong tuần" /></label>
+    </div>
+    <div className="dashboard-row-actions">
+      <button className="primary">Thêm ca</button>
+      <button type="button" className="chip" onClick={() => setOpen(false)}>Hủy</button>
+    </div>
+  </form>;
+}
+
 export function ProfileForm({ profile, submit, cancel }: { profile: StaffProfile; submit: Submit; cancel: () => void }) {
   const data = profile.details;
   function send(e: FormEvent<HTMLFormElement>) {

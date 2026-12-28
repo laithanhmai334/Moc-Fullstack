@@ -121,7 +121,8 @@ public class ParcelController {
     deliveries.role(user,staff?"ADMIN":"SHIPPER");
     orders.lockOrder(id);
     var d=deliveries.view(id);
-    check(("SHIPPING".equals(d.orderStatus()) || "CONFIRMED".equals(d.orderStatus())) && d.shipperId()!=null);
+    check(("SHIPPING".equals(d.orderStatus()) || "CONFIRMED".equals(d.orderStatus())
+        || (action==Action.RETURNED && "CANCELLED".equals(d.orderStatus()))) && d.shipperId()!=null);
     Long next=db.queryForObject("SELECT successor FROM order_delivery WHERE order_id=?",Long.class,id);
     boolean recipient=action==Action.ACCEPT || action==Action.CONFIRM_MEETING || action==Action.CHANGE_MEETING;
     if (!staff && !Objects.equals(user.id(),recipient ? next : d.shipperId()))

@@ -26,13 +26,16 @@ public class StaffController {
       @Size(max=300) String accessNote) {}
   record Registration(@NotNull @Size(min=5,max=7,message="Chọn từ 5 đến 7 ngày làm việc") List<@NotNull LocalDate> dates,
       @NotNull LocalTime starts, @NotNull LocalTime ends, @Size(max=200) String note) {}
+  record ExtraShifts(@NotNull @Size(min=1,max=7,message="Chọn từ 1 đến 7 ngày bổ sung") List<@NotNull LocalDate> dates,
+      @NotNull LocalTime starts, @NotNull LocalTime ends,
+      @NotBlank(message="Hãy ghi lý do thêm ca") @Size(max=200) String reason) {}
   record Submission(@PositiveOrZero long revision, @NotNull @Valid Details details, @Valid Registration shift) {}
   record Decision(@Positive long revision, @NotNull Boolean approve, @Size(max=500) String feedback) {}
   record Leave(@NotBlank @Size(max=300) String reason) {}
   record LeaveDecision(@NotNull Boolean approve) {}
   record Summary(long id, String name, String email, String role, String status, int leaveRequests) {}
   record Shift(long id, LocalDate date, LocalTime starts, LocalTime ends, String note, OffsetDateTime clockIn,
-      OffsetDateTime clockOut, int lateMinutes, Integer workedMinutes, String leaveStatus, String leaveReason) {}
+      OffsetDateTime clockOut, int lateMinutes, Integer workedMinutes, String leaveStatus, String leaveReason, String addedBy) {}
   record Profile(Summary user, long revision, Details details, String feedback, OffsetDateTime submittedAt,
       OffsetDateTime reviewedAt, List<Shift> shifts) {}
 
@@ -57,14 +60,14 @@ public class StaffController {
   Profile profile(@PathVariable long id) {
     var user = db.query(SUMMARY + " AND u.id=?", ROW, id).stream().findFirst().orElseThrow(ApiException::missing);
     var shifts = db.query("""
-        SELECT *, greatest(0,floor(extract(epoch FROM
+        SELECT s.*, a.name AS added_by_name, greatest(0,floor(extract(epoch FROM
           ((clock_in AT TIME ZONE 'Asia/Ho_Chi_Minh')-(work_date+starts)))/60)) AS late,
           floor(extract(epoch FROM (clock_out-clock_in))/60)::int AS worked
-        FROM staff_shift WHERE user_id=? ORDER BY work_date DESC, starts
+        FROM staff_shift s LEFT JOIN app_user a ON a.id=s.added_by WHERE s.user_id=? ORDER BY work_date DESC, starts
         """, (r,n) -> new Shift(r.getLong("id"),r.getObject("work_date",LocalDate.class),
         r.getObject("starts",LocalTime.class),r.getObject("ends",LocalTime.class),r.getString("note"),
         r.getObject("clock_in",OffsetDateTime.class),r.getObject("clock_out",OffsetDateTime.class),
-        r.getInt("late"),r.getObject("worked",Integer.class),r.getString("leave_status"),r.getString("leave_reason")),id);
+        r.getInt("late"),r.getObject("worked",Integer.class),r.getString("leave_status"),r.getString("leave_reason"),r.getString("added_by_name")),id);
     return db.query("SELECT * FROM staff_profile WHERE user_id=?", (r,n) ->
         new Profile(user,r.getLong("revision"),new Details(r.getObject("birth_date",LocalDate.class),
             r.getString("citizen_id"),r.getString("tax_code"),r.getString("bank_name"),r.getString("bank_account"),
@@ -151,6 +154,40 @@ public class StaffController {
     return profile(actor.id());
   }
 
+  /** Admin exception to the weekly deadline, for approved staff who agreed to the extra work. */
+  @PostMapping("/api/admin/staff/{id}/shifts")
+  @Transactional
+  Profile addExtra(@AuthenticationPrincipal CurrentUser admin, @PathVariable long id, @Valid @RequestBody ExtraShifts s) {
+    String role = lock(id);
+    if (db.update("UPDATE staff_profile SET revision=revision+1 WHERE user_id=? AND role=? AND status='APPROVED'",id,role)!=1)
+      throw ApiException.bad("Chỉ thêm ca bổ sung cho nhân sự đã được duyệt hồ sơ");
+    var days = s.dates().stream().distinct().sorted().toList();
+    if (days.size()!=s.dates().size()) throw ApiException.bad("Các ngày bổ sung không được trùng nhau");
+    if (days.get(days.size()-1).getYear()>9999) throw ApiException.bad("Ngày làm không hợp lệ");
+    requireHours(s.starts(),s.ends());
+    if (!days.get(0).atTime(s.starts()).isAfter(LocalDateTime.now(VN)))
+      throw ApiException.bad("Ca bổ sung phải bắt đầu sau thời điểm hiện tại");
+    requireFree(id,days,s.starts(),s.ends());
+    for (var date : days)
+      db.update("INSERT INTO staff_shift(user_id,work_date,starts,ends,note,added_by) VALUES (?,?,?,?,?,?)",
+          id,date,s.starts(),s.ends(),clean(s.reason()),admin.id());
+    return profile(id);
+  }
+
+  private static void requireHours(LocalTime starts, LocalTime ends) {
+    if (!starts.isBefore(ends) || starts.getSecond()!=0 || ends.getSecond()!=0
+        || starts.getNano()!=0 || ends.getNano()!=0)
+      throw ApiException.bad("Chọn giờ bắt đầu trước giờ kết thúc, theo giờ và phút");
+  }
+
+  private void requireFree(long id, List<LocalDate> days, LocalTime starts, LocalTime ends) {
+    for (var date : days)
+      if (Boolean.TRUE.equals(db.queryForObject("""
+          SELECT EXISTS(SELECT 1 FROM staff_shift WHERE user_id=? AND work_date=? AND starts<? AND ends>?)
+          """,Boolean.class,id,date,ends,starts)))
+        throw ApiException.bad("Trùng giờ với ca đã có ngày "+date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+  }
+
   private void register(long id, Registration s) {
     var days = s.dates().stream().distinct().sorted().toList();
     var monday = days.get(0).with(DayOfWeek.MONDAY);
@@ -158,13 +195,13 @@ public class StaffController {
       throw ApiException.bad("Chọn ít nhất 5 ngày khác nhau trong cùng tuần từ thứ Hai đến Chủ nhật");
     if (monday.isBefore(LocalDate.now(VN).plusWeeks(1)))
       throw ApiException.bad("Cần đăng ký trước ngày thứ Hai của tuần làm việc ít nhất 7 ngày");
-    if (!s.starts().isBefore(s.ends()) || s.starts().getSecond()!=0 || s.ends().getSecond()!=0
-        || s.starts().getNano()!=0 || s.ends().getNano()!=0)
-      throw ApiException.bad("Chọn giờ bắt đầu trước giờ kết thúc, theo giờ và phút");
+    requireHours(s.starts(),s.ends());
     if (Boolean.TRUE.equals(db.queryForObject("""
-        SELECT EXISTS(SELECT 1 FROM staff_shift WHERE user_id=? AND work_date BETWEEN ? AND ?)
+        SELECT EXISTS(SELECT 1 FROM staff_shift WHERE user_id=? AND work_date BETWEEN ? AND ?
+          AND added_by IS NULL)
         """,Boolean.class,id,monday,monday.plusDays(6))))
       throw ApiException.bad("Tuần này đã đăng ký, không thể thay đổi hoặc rút lịch");
+    requireFree(id,days,s.starts(),s.ends());
     for (var date : days)
       db.update("INSERT INTO staff_shift(user_id,work_date,starts,ends,note) VALUES (?,?,?,?,?)",
           id,date,s.starts(),s.ends(),clean(s.note()));

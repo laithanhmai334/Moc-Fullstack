@@ -34,10 +34,10 @@ export function syntheticAccount() {
   };
 }
 
-export function vietnamDate() {
+export function vietnamDate(days = 0) {
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Ho_Chi_Minh",
-  }).format(new Date());
+  }).format(Date.now() + days * 86400000);
 }
 
 type FetchOptions = NonNullable<Parameters<APIRequestContext["fetch"]>[1]>;
@@ -55,6 +55,11 @@ export async function approveShipper(api: MocApi, admin: MocApi, id: number) {
     },
   });
   await admin.send(`/admin/staff/${id}/review`, { method: "POST", data: { revision, approve: true } });
+  // Weekly registration starts at least 7 days ahead. Cover deliveries due this week.
+  await admin.send(`/admin/staff/${id}/shifts`, {
+    method: "POST",
+    data: { dates: [1, 2, 3].map((days) => vietnamDate(days)), starts: "00:00", ends: "23:59", reason: "Ca kiểm thử" },
+  });
 }
 
 export class MocApi {

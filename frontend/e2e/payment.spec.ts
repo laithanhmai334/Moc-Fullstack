@@ -93,14 +93,14 @@ test.describe("SePay Checkout với IPN tổng hợp", () => {
             expect.objectContaining({ id: order.id, status: "CANCELLED" }),
           );
         } else {
-          await customer.api.send(
-            `${orderPath}/cancel`,
-            { method: "POST" },
-            400,
-          );
           expect((await orderStatus(admin, order.id, "CONFIRMED")).status).toBe(
             "CONFIRMED",
           );
+          expect(
+            await customer.api.json<Order>(`${orderPath}/cancel`, {
+              method: "POST",
+            }),
+          ).toMatchObject({ status: "CANCELLED", refundStatus: "REVIEW" });
         }
       },
     );

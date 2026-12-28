@@ -25,6 +25,8 @@ for (const width of [390, 1366]) {
           payment:{method:"COD",status:"UNPAID"},stockReturnStatus:"RETURN_IN_TRANSIT",
           items:[{productId:1,productName:name,unitPrice:50000,quantity:2},{productId:2,productName:"Mẫu cũ",unitPrice:50000,quantity:1}]},
         "/admin/orders/45/disputes":[],
+        "/orders/45/delivery":{orderId:45,orderStatus:"CANCELLED",status:"FAILED",custody:"RETURN_PENDING",parcelRevision:2,codCollected:0,events:[]},
+        "/admin/parcels/45":[],
         "/admin/purchases": {partners:[product.supplier],orders:[{id:1,supplier:"Đơn vị mẫu",dueDate:"2030-12-31",total:20000,paid:0}],lines:[{purchaseId:1,productId:1,name,quantity:2,unitCost:10000}],payments:[]},
         "/admin/inventory":{rows:[{name,sku:product.sku,productId:1,quantity:10}],history:[]},
         "/admin/promotions":[{name:"Mã thử",code:"TEST10",starts:"2020-01-01",ends:"2030-01-01",percent:true,value:10,minimum:0,quota:5,used:1,enabled:true}],

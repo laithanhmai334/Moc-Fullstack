@@ -80,9 +80,13 @@ function IncomingParcelCard({ row, refresh }: { row: IncomingParcel; refresh: ()
   </section>;
 }
 
+export const awaitingReturn = (d: Delivery) => d.custody === "RETURN_REQUESTED" || d.custody === "RETURN_PENDING";
+export const cancelledLabel = (d: Delivery) => awaitingReturn(d) ? "Đã hủy đơn · " + states[d.custody!] : "Đã hủy đơn";
+
 export function parcelLabel(d: Delivery) {
   if (d.custody && !["AT_WAREHOUSE","DELIVERED","WITH_SHIPPER"].includes(d.custody)) return states[d.custody];
   if (d.custody === "WITH_SHIPPER" && d.status === "FAILED") return "Giao thất bại · Shipper giữ hàng";
+  if (d.custody === "WITH_SHIPPER" && d.status === "ASSIGNED") return "Chờ giao lại · Shipper giữ hàng";
   if ((d.alertStage ?? 0) >= 3) return "Đang giao · Quá hạn";
 }
 
@@ -175,7 +179,7 @@ export function ParcelPanel({ delivery:d, admin=false, onChange }: {
       }
       if(d.dueAt && d.alertStage && !d.explained) choices.push("EXPLAIN");
     }
-  }
+  } else if (!admin && d.orderStatus==="CANCELLED" && state==="RETURN_REQUESTED") choices.push("RETURNED");
   const candidates=options?.shippers.filter(s=>s.id!==d.shipperId && !s.codBlocked);
   return <section className="parcel-panel" aria-label="Quản lý kiện hàng">
     <h3>{states[state]}</h3>

@@ -55,6 +55,7 @@ public class AdminManagementController {
       case "all" -> "";
       case "visible" -> " AND r.visible";
       case "hidden" -> " AND NOT r.visible";
+      case "pending" -> " AND r.moderation_status='PENDING'";
       case "flagged" -> " AND r.moderation_status='FLAGGED'";
       case "unchecked" -> " AND r.moderation_status='CHECK_UNAVAILABLE'";
       default -> throw ApiException.bad("Bộ lọc đánh giá không hợp lệ");

@@ -172,7 +172,15 @@ export type StockReceiptSummary = {
 };
 export type StockReceipt = {
   summary: StockReceiptSummary;
-  items: { productId: number; sku: string; productName: string; quantity: number }[];
+  items: {
+    productId: number;
+    sku: string;
+    productName: string;
+    quantity: number;
+    code?: string | null;
+    made?: string | null;
+    expiry?: string | null;
+  }[];
 };
 
 export type AdminCustomer = {
@@ -184,7 +192,7 @@ export type AdminCustomer = {
   lastOrderAt?: string | null;
 };
 export type AdminReview = {
-  moderationStatus?: "AUTO_APPROVED" | "FLAGGED" | "CHECK_UNAVAILABLE" | "STAFF_APPROVED" | "STAFF_HIDDEN" | null;
+  moderationStatus?: "PENDING" | "AUTO_APPROVED" | "FLAGGED" | "CHECK_UNAVAILABLE" | "STAFF_APPROVED" | "STAFF_HIDDEN" | null;
   orderId: number;
   productId: number;
   productName?: string | null;
@@ -329,6 +337,7 @@ export type StaffShift = {
   workedMinutes?: number | null;
   leaveStatus?: "PENDING" | "APPROVED" | "REJECTED" | null;
   leaveReason?: string | null;
+  addedBy?: string | null;
 };
 export type PayrollBank = { code: string; shortName: string; name: string };
 
@@ -534,8 +543,8 @@ export type ShipperPayroll = {
 export type CartLine = { productId: number; quantity: number };
 
 export type PurchaseRegister = {
-  partners: { id: number; name: string; contact: string }[];
-  orders: { id: number; supplier: string; dueDate: string; cancelled: boolean; receiptId?: number | null; total: number; paid: number }[];
+  partners: { id: number; name: string; phone?: string; email?: string; address?: string; contact: string; }[];
+  orders: { id: number; supplierId?: number; supplier: string; dueDate: string; cancelled: boolean; receiptId?: number | null; total: number; paid: number }[];
   lines: { purchaseId: number; productId: number; name: string; quantity: number; unitCost: number }[];
   payments: { purchase: number; reference: string; recorded: string; amount: number }[];
 };

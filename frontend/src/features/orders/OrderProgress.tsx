@@ -31,7 +31,7 @@ export function orderStatusLabel(order: Order): string {
     if (order.refundStatus === "REFUNDED") return "Đã hoàn tiền";
     return "Đã hủy";
   }
-  if (order.deliveryStatus === "ASSIGNED") return "Shipper đang lấy hàng";
+  if (order.deliveryStatus === "ASSIGNED") return order.status === "SHIPPING" ? "Chờ giao lại" : "Shipper đang lấy hàng";
   if (order.deliveryStatus === "FAILED") return "Đang chờ phân công giao hàng";
   if (order.status === "PENDING" && order.paymentReviewStatus === "NEEDS_REVIEW") return "Cần đối soát thanh toán";
   if (order.status === "PENDING" && order.paymentReviewStatus === "VERIFYING") return "Chờ xác minh thanh toán";

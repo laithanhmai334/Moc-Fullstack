@@ -127,7 +127,7 @@ Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, c�
 
 Đặt `GEMINI_REVIEW_API_KEY` ở môi trường backend hoặc trong `.env` của Compose. Mặc định dùng `gemini-3.5-flash-lite` và có thể đổi bằng `GEMINI_REVIEW_MODEL`. Chỉ nội dung đánh giá được gửi đến Gemini. Nội dung có liên kết hoặc thông tin liên hệ phổ biến được giữ lại để quản trị viên xem mà không gọi Google. Với đánh giá thật, dùng dự án Gemini API có thanh toán để áp dụng chính sách dữ liệu của gói trả phí. [Chính sách dữ liệu Gemini API](https://ai.google.dev/gemini-api/terms)
 
-Khi chưa có khóa, Google không phản hồi hoặc đánh dấu nội dung cần xem lại, đánh giá được lưu ở trạng thái ẩn. Quản trị viên có thể mở mục **Đánh giá** và lọc các đánh giá đang ẩn để duyệt. Đánh giá ẩn chưa được tính vào điểm trung bình công khai.
+Đánh giá được lưu ngay ở trạng thái ẩn, rồi kiểm duyệt ở chế độ nền với thời gian chờ 20 giây. Nếu Google chậm hoặc quá tải, Mộc thử lại tối đa bốn lần sau 1, 3, 5 và 10 phút. Khi chưa có khóa, khóa bị từ chối, hết lượt thử hoặc nội dung cần xem lại, đánh giá tiếp tục ẩn và chờ quản trị viên. Log ghi lý do thất bại, không ghi khóa hay nội dung đánh giá. Quản trị viên có thể mở mục **Đánh giá** và lọc các đánh giá đang ẩn để duyệt. Đánh giá ẩn chưa được tính vào điểm trung bình công khai.
 
 ## Kiểm tra
 ```text
@@ -152,6 +152,8 @@ Xem docs/VERIFICATION.md cho kết quả thực tế trong môi trường tạo 
 - compose.yaml: database, API và UI
 
 ## Giới hạn và triển khai
+Xem [hướng dẫn triển khai backend trên Oracle Cloud](docs/DEPLOY_ORACLE.md) để chạy backend trên máy ảo miễn phí với frontend trên Vercel.
+
 Đây là phần lõi full-stack, chưa phải toàn bộ chức năng luận văn. Xem docs/ARCHITECTURE.md để biết phần chưa triển khai.
 Có COD và tích hợp SePay Sandbox. Các chức năng lô hàng, hạn sử dụng và email chưa được triển khai.
 

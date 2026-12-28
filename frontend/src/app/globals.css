@@ -2258,6 +2258,14 @@ body:has(.product-gallery-dialog[open]) {overflow:hidden}
   gap: 0.75rem;
 }
 
+.dashboard-stock-lot {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
 .stock-picker {
   min-width: 0;
 }
@@ -2578,6 +2586,10 @@ body:has(.product-gallery-dialog[open]) {overflow:hidden}
 
   .dashboard-stock-line > :first-child {
     grid-column: 1 / -1;
+  }
+
+  .dashboard-stock-lot {
+    grid-row: 3;
   }
 
   .dashboard-table th,
