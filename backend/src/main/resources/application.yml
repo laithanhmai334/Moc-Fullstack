@@ -50,6 +50,9 @@ moc:
   review-moderation:
     api-key: ${GEMINI_REVIEW_API_KEY:}
     model: ${GEMINI_REVIEW_MODEL:gemini-3.5-flash-lite}
+  skin-photo:
+    relay-key: ${SKIN_RELAY_KEY:}
+    service-url: ${SKIN_INFERENCE_URL:http://127.0.0.1:8766}
   auth:
     jwt-secret: ${AUTH_JWT_SECRET:}
     trusted-ip-header: ${AUTH_TRUSTED_IP_HEADER:}

@@ -40,7 +40,9 @@ import vn.moc.aftersale.ReviewModeration;
     "spring.mail.host=localhost",
     "moc.password-reset.origin=https://moc.test",
     "moc.password-reset.from=no-reply@moc.test",
-    "moc.review-moderation.initial-delay-ms=86400000"
+    "moc.review-moderation.initial-delay-ms=86400000",
+    "moc.skin-photo.relay-key=synthetic-relay-key-0123456789abcdef",
+    "moc.skin-photo.service-url="
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @ActiveProfiles("test")
@@ -1165,6 +1167,12 @@ class ShopIntegrationTest {
         """, Long.class, UUID.randomUUID());
     mvc.perform(get(path + "/" + oldReceipt).cookie(staff)).andExpect(status().isOk())
         .andExpect(jsonPath("$.summary.source").value("CSV")).andExpect(jsonPath("$.summary.supplierName").doesNotExist());
+  }
+
+  @Test
+  void skinPhotoRelayNeedsNoSessionOrCsrf() throws Exception {
+    mvc.perform(post("/api/internal/skin-photo/quality").contentType("image/jpeg").content(new byte[] {1}))
+        .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("not_found"));
   }
 
   private List<String> reviewNotices(long orderId) {

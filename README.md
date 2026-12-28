@@ -119,7 +119,7 @@ $env:MOC_SKIN_MODEL_DIR = 'D:\Moc_MobileNetV3_Large'
 & "$env:MOC_SKIN_MODEL_DIR\.venv\Scripts\python.exe" -B .\skin-inference\server.py
 ```
 
-Next.js mặc định gọi dịch vụ kiểm tra ảnh tại `http://127.0.0.1:8766`. Khi triển khai, đặt `SKIN_INFERENCE_URL` bên phía máy chủ nếu địa chỉ nội bộ khác. Camera và Questionnaire hoạt động độc lập. Khi người dùng đồng ý và chọn **Phân tích ảnh**, Mộc gửi ảnh đạt yêu cầu đến dịch vụ phân loại bên ngoài. Từng câu trả lời ở lại trình duyệt.
+Next.js mặc định gọi dịch vụ kiểm tra ảnh tại `http://127.0.0.1:8766`. Khi triển khai, đặt `SKIN_INFERENCE_URL` bên phía máy chủ nếu địa chỉ nội bộ khác. Nếu Next.js chạy trên Vercel, đặt cùng một `SKIN_RELAY_KEY` ngẫu nhiên từ 32 ký tự ở backend và Vercel để ảnh đi qua Spring Boot tới dịch vụ này. Camera và Questionnaire hoạt động độc lập. Khi người dùng đồng ý và chọn **Phân tích ảnh**, Mộc gửi ảnh đạt yêu cầu đến dịch vụ phân loại bên ngoài. Từng câu trả lời ở lại trình duyệt.
 
 Quy tắc của Mộc dùng độ bóng nhờn ở vùng chữ T và hai má, cảm giác căng và dấu hiệu bong vảy trong hai tuần gần đây. Trang hiển thị một kết quả và tối đa ba sản phẩm từ danh mục có nhãn loại da tương ứng. Khi bảng hỏi chưa cho xu hướng rõ, trang hướng dẫn quan sát thêm. Mục **Cơ sở khoa học** liên kết nghiên cứu gốc. Mộc chưa kiểm chứng bảng hỏi hoặc cách phân tích ảnh trên người dùng Việt Nam.
 

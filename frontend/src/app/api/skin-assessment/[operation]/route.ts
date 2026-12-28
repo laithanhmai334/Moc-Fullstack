@@ -40,6 +40,20 @@ async function readPhoto(request: Request) {
   return photo;
 }
 
+// A hosted Next.js server cannot reach the private service, so the API relays the photo.
+function qualityEndpoint(): { url: URL; headers: Record<string, string> } {
+  const relayKey = process.env.SKIN_RELAY_KEY?.trim();
+  if (relayKey) {
+    const api = process.env.API_INTERNAL_URL || "http://localhost:8080";
+    return {
+      url: new URL("/api/internal/skin-photo/quality", api),
+      headers: { "X-Moc-Relay-Key": relayKey },
+    };
+  }
+  const service = process.env.SKIN_INFERENCE_URL || "http://127.0.0.1:8766";
+  return { url: new URL("/quality", service), headers: {} };
+}
+
 function json(payload: unknown, status = 200) {
   return Response.json(payload, {
     status,
@@ -79,10 +93,10 @@ export async function POST(
   if (!photo.byteLength) return error(400, "invalid_photo");
 
   try {
-    const service = process.env.SKIN_INFERENCE_URL || "http://127.0.0.1:8766";
-    const response = await fetch(new URL("/quality", service), {
+    const endpoint = qualityEndpoint();
+    const response = await fetch(endpoint.url, {
       method: "POST",
-      headers: { "Content-Type": "image/jpeg" },
+      headers: { ...endpoint.headers, "Content-Type": "image/jpeg" },
       body: photo,
       cache: "no-store",
       redirect: "error",

@@ -18,6 +18,7 @@ import vn.moc.auth.AuthFilter;
 public class SecurityConfig {
   static final String SEPAY_IPN = "/api/payments/sepay/ipn";
   static final String SEPAY_VA_WEBHOOK = "/api/payments/sepay/va-webhook";
+  static final String SKIN_PHOTO_RELAY = "/api/internal/skin-photo/quality";
 
   @Bean
   PasswordEncoder passwordEncoder() {
@@ -49,7 +50,8 @@ public class SecurityConfig {
                 c.csrfTokenRepository(csrfCookies)
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                     .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SEPAY_IPN),
-                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SEPAY_VA_WEBHOOK)))
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SEPAY_VA_WEBHOOK),
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SKIN_PHOTO_RELAY)))
         .authorizeHttpRequests(
             a -> {
                 if (apiDocsEnabled) {
@@ -67,7 +69,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/categories", "/api/skin-types", "/api/products", "/api/products/*", "/api/products/*/verified-reviews", "/api/product-images/*").permitAll()
                     .requestMatchers(HttpMethod.HEAD, "/api/categories", "/api/skin-types", "/api/products", "/api/products/*", "/api/products/*/verified-reviews", "/api/product-images/*").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/advertisements/current").permitAll()
-                    .requestMatchers(HttpMethod.POST, SEPAY_IPN, SEPAY_VA_WEBHOOK).permitAll()
+                    .requestMatchers(HttpMethod.POST, SEPAY_IPN, SEPAY_VA_WEBHOOK, SKIN_PHOTO_RELAY).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/payment-options", "/api/guest/orders", "/api/guest/orders/*",
                         "/api/guest/orders/*/notifications", "/api/guest/orders/*/sepay-va", "/api/guest/orders/*/sepay/*",
                         "/api/guest/orders/*/faults", "/api/guest/orders/*/disputes", "/api/guest/orders/*/disputes/*/evidence/*").permitAll()

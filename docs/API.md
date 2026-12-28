@@ -80,6 +80,8 @@ These Next.js routes use the private Python photo quality service. Send raw `ima
 - Quality codes are `low_resolution`, `too_dark`, `too_bright`, `face_not_visible`, `multiple_faces`, `center_face`, `move_closer`, `move_back`, `blurred`, and `face_forward`.
 - Rejected requests return `{error}` and an HTTP error status. Missing Roboflow configuration returns `503` with `{error:"photo_model_unconfigured"}`. Service failures or overload can also return `503`.
 
+By default Next.js calls the photo service at `SKIN_INFERENCE_URL`. When `SKIN_RELAY_KEY` is set on the Next.js server, it calls `POST /api/internal/skin-photo/quality` at `API_INTERNAL_URL` instead, with the key in `X-Moc-Relay-Key`. Spring Boot checks the key and forwards the JPEG to its own `SKIN_INFERENCE_URL` without storing it. The response matches the quality route. The relay returns `404` when `SKIN_RELAY_KEY` is not set on the API and `401` for a wrong key. The key needs at least 32 characters. Browsers do not call this endpoint.
+
 The browser evaluates the questionnaire and presents a single assessment with context from the photo prediction when available. The derived skin label stays within Mộc and individual answers stay in the browser. The endpoints require no account. Mộc does not persist the submitted image or result.
 
 ## Orders (signed in)

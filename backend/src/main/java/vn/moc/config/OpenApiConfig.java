@@ -43,9 +43,10 @@ class OpenApiConfig {
   OpenApiCustomizer documentCsrfRequirements() {
     return openApi -> openApi.getPaths().forEach((path, item) ->
         item.readOperationsMap().forEach((method, operation) -> {
-          boolean sepayCallback = method == HttpMethod.POST
-              && (path.equals(SecurityConfig.SEPAY_IPN) || path.equals(SecurityConfig.SEPAY_VA_WEBHOOK));
-          if (WRITE_METHODS.contains(method) && !sepayCallback) {
+          boolean serverCall = method == HttpMethod.POST
+              && (path.equals(SecurityConfig.SEPAY_IPN) || path.equals(SecurityConfig.SEPAY_VA_WEBHOOK)
+                  || path.equals(SecurityConfig.SKIN_PHOTO_RELAY));
+          if (WRITE_METHODS.contains(method) && !serverCall) {
             operation.addSecurityItem(new SecurityRequirement().addList(CSRF_SCHEME));
           }
         }));
